@@ -615,12 +615,12 @@ export function OrganizationChart({
   useLayoutEffect(() => {
     if (!firstRootId || typeof window.matchMedia !== 'function') return;
     const media = window.matchMedia(phoneMedia);
+    const viewport = chartRef.current?.closest(`.${styles.orgViewport}`);
+    if (!viewport) return;
     const center = () => {
       if (!media.matches) return;
-      const viewport = chartRef.current?.closest(`.${styles.orgViewport}`);
       const root = nodeRefs.current.get(firstRootId);
-      if (!viewport || !root || viewport.scrollWidth <= viewport.clientWidth)
-        return;
+      if (!root || viewport.scrollWidth <= viewport.clientWidth) return;
       const area = viewport.getBoundingClientRect();
       const node = root.getBoundingClientRect();
       viewport.scrollBy({
@@ -628,9 +628,20 @@ export function OrganizationChart({
         behavior: 'instant',
       });
     };
-    center();
-    media.addEventListener('change', center);
-    return () => media.removeEventListener('change', center);
+    const size =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(center);
+    const observe = () => {
+      size?.disconnect();
+      if (!media.matches) return;
+      size?.observe(viewport);
+      center();
+    };
+    observe();
+    media.addEventListener('change', observe);
+    return () => {
+      size?.disconnect();
+      media.removeEventListener('change', observe);
+    };
   }, [firstRootId, zoom]);
   const [preview, setPreview] = useState<
     Record<string, { x: number; y: number }>

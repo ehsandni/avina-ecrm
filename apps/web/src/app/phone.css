@@ -365,6 +365,8 @@
   }
 
   [data-erp-tabs][data-orientation='horizontal'] {
+    /* Keep absolute screen-reader text inside its scrolling tab list. */
+    position: relative;
     flex-wrap: nowrap;
     overflow-x: auto;
     max-inline-size: 100%;
@@ -444,6 +446,30 @@
   }
   [data-workbench-compose] form > .border-t [type='submit'] {
     flex: 1 1 auto;
+  }
+  [data-publication-date] {
+    flex-wrap: wrap;
+    flex: 1 1 15rem;
+  }
+  [data-publication-date] > div {
+    flex: 1 1 11rem;
+    min-width: 0;
+  }
+  #main-content [data-request-card-actions] {
+    padding: 0.625rem;
+  }
+  #main-content [data-request-card-actions] > button {
+    flex: 1 1 7rem;
+    padding-inline: 0.375rem;
+    font-size: var(--phone-label);
+    gap: 0.25rem;
+    text-wrap: balance;
+  }
+  [data-request-card-actions].grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-request-card-actions].grid > button:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 @media screen and (width < 23rem) {
@@ -588,10 +614,7 @@
     flex-direction: row-reverse;
     align-items: center;
   }
-}
 
-@media screen and (width < 48rem),
-  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
   /* Do not let a wide branch code, company logo or bank account spill
      into the next panel. */
   [data-erp-entities] {
@@ -655,10 +678,7 @@
   [data-calendar-theme='dashboard-blue'] + [role='group'] > button {
     flex: 1;
   }
-}
 
-@media screen and (width < 48rem),
-  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
   /* Compact KPI cards keep their full numeric value available and wrap
      the comparison below it when space is limited. */
   [data-dashboard-kpi-count] {
@@ -766,10 +786,7 @@
     min-block-size: var(--phone-target) !important;
     font-size: max(1rem, 16px) !important;
   }
-}
 
-@media screen and (width < 48rem),
-  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
   /* Keep the main search and the active branch visible when the optional
      criteria are collapsed. Only opted-in filter groups get this control. */
   #main-content [data-phone-filters] {
@@ -842,10 +859,7 @@
   [data-accounting-list] > footer > div > span:not(:first-child) {
     flex: 1 1 min-content;
   }
-}
 
-@media screen and (width < 48rem),
-  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
   /* Name-based directories work better as labeled records. Keep the same
      table data, selection, masked contact actions and permission checks. */
   #main-content
@@ -964,13 +978,29 @@
     > [data-phone-more] {
     display: none;
   }
+  #main-content table[data-phone-records='hr'] :is(thead, thead tr) {
+    display: block;
+    width: 100%;
+  }
   #main-content table[data-phone-records='hr'] th:has(input) {
+    position: static;
+    width: 100%;
+    max-width: none;
     display: flex;
     align-items: center;
     gap: 0.375rem;
     border: 0;
     padding: 0 var(--phone-gutter) 0.375rem;
     background: transparent;
+  }
+  #main-content table[data-phone-records='hr'] th > label {
+    justify-content: flex-start;
+    width: 100%;
+    text-align: start;
+    white-space: normal;
+  }
+  #main-content table[data-phone-records='hr'] th input {
+    flex-shrink: 0;
   }
   #main-content table[data-phone-records='customers'] td:first-child {
     padding-block: 0.25rem 0.5rem;
@@ -992,9 +1022,7 @@
     padding-block-start: 0.5rem;
     border-top: 1px solid var(--border);
   }
-}
-@media screen and (width < 48rem),
-  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
+
   /* The column picker used to open beyond the edge of the register.
      Expand it in flow so all checkboxes remain visible in both directions. */
   [data-accounting-currencies] {

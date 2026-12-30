@@ -491,6 +491,15 @@
     padding: 0.375rem;
     overscroll-behavior-inline: contain;
   }
+  /* The sticky zoom toolbar must follow the full canvas while panning. */
+  .orgViewport > div:has(> .orgChart) {
+    width: max-content;
+    min-width: 100%;
+  }
+  .orgChart {
+    /* Measure nodes at the new zoom immediately, even in reduced motion. */
+    transition-property: none;
+  }
   .orgNode {
     padding: 0.875rem;
     max-width: 16rem;

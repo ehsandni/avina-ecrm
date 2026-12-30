@@ -133,7 +133,10 @@ export function WorkbenchDailyPackages() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </label>
-        <div className="flex items-center gap-2 text-sm">
+        <div
+          className="flex items-center gap-2 text-sm"
+          data-publication-date=""
+        >
           <span className="whitespace-nowrap">تاریخ انتشار</span>
           <div className="w-44">
             <DatePicker
