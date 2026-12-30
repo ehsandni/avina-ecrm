@@ -15,7 +15,9 @@ export function salesHotelGrid(
   return {
     ...grid,
     purchaseBatches: grid.purchaseBatches.filter(
-      (batch) => !!batch.registeredHotelRates?.rates.length,
+      ({ registeredHotelRates: source }) =>
+        !!source?.rates.length ||
+        (!!source?.independent?.[0]?.length && !!source.independent[1]?.length),
     ),
   };
 }
