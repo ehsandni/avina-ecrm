@@ -496,3 +496,7 @@ Owner-directed manual sync action in the employee attendance header. Reserve hr-
 ## PC-A STAY-MATRIX
 Reserved independent destination price table layout and tests.
 Completed independent destination price matrix. Released.
+
+## PC-A COPY-STAY-PAIRS
+Reserved pricing web selected pair copy across departures and tests.
+Scoped shared source interface to pricing API and web. Completed and released.
