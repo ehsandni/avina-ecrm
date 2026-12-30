@@ -11,10 +11,14 @@ export function useMobileViewport() {
     const mobile = window.matchMedia('(width < 64rem)');
     const header = document.querySelector<HTMLElement>('[data-erp-header]');
     let lastHeight = 0;
-    let revealFrame = 0;
+    let panelResize: ResizeObserver | undefined;
+    const stopReveal = () => {
+      panelResize?.disconnect();
+      panelResize = undefined;
+    };
     const reset = () => {
       lastHeight = 0;
-      cancelAnimationFrame(revealFrame);
+      stopReveal();
       root.style.removeProperty('--erp-viewport-height');
       root.style.removeProperty('--erp-viewport-top');
       root.style.removeProperty('--erp-header-height');
@@ -24,6 +28,10 @@ export function useMobileViewport() {
       if (!mobile.matches) return reset();
       const scale = layoutScale();
       const height = (viewport?.height ?? window.innerHeight) / scale;
+      // Compare widths because a browser in desktop mode may report a
+      // viewport scale of one even on a zoomed-out phone.
+      const unzoomed =
+        viewport && Math.abs(viewport.width - root.clientWidth) <= 1;
       root.style.setProperty('--erp-viewport-height', height + 'px');
       root.style.setProperty(
         '--erp-viewport-top',
@@ -33,25 +41,29 @@ export function useMobileViewport() {
         '--erp-header-height',
         (header?.offsetHeight ?? 0) + 'px',
       );
-      const unzoomed = viewport && Math.abs(viewport.scale * scale - 1) < 0.01;
       if (window.innerHeight / scale - height > 120 && unzoomed)
         root.dataset.erpKeyboard = 'open';
       else delete root.dataset.erpKeyboard;
 
       // Some mobile keyboards shrink the whole layout, others only the
-      // visual viewport. Reveal the focused control after the sheet resizes.
-      if (height < lastHeight && unzoomed && navigator.maxTouchPoints > 0) {
+      // visual viewport. A frame callback can still see the old sheet size,
+      // so wait for the sheet's own layout before revealing the field.
+      if (!unzoomed || height > lastHeight) stopReveal();
+      else if (height < lastHeight && navigator.maxTouchPoints > 0) {
         const field = document.activeElement;
+        const panel = field?.closest('[data-erp-dialog], [data-erp-drawer]');
         if (
+          panel &&
           field instanceof HTMLElement &&
           field.matches('input, textarea, [contenteditable="true"]') &&
-          field.closest('[data-erp-dialog], [data-erp-drawer]')
+          !panelResize &&
+          typeof ResizeObserver !== 'undefined'
         ) {
-          cancelAnimationFrame(revealFrame);
-          revealFrame = requestAnimationFrame(() => {
+          panelResize = new ResizeObserver(() => {
             if (document.activeElement === field)
               field.scrollIntoView({ block: 'nearest', inline: 'nearest' });
           });
+          panelResize.observe(panel);
         }
       }
       lastHeight = height;
@@ -59,6 +71,7 @@ export function useMobileViewport() {
     const observer =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
     if (header) observer?.observe(header);
+    document.addEventListener('focusout', stopReveal);
     window.addEventListener('resize', update);
     window.addEventListener('erp:scalechange', update);
     update();
@@ -67,6 +80,7 @@ export function useMobileViewport() {
     viewport?.addEventListener('scroll', update);
     return () => {
       observer?.disconnect();
+      document.removeEventListener('focusout', stopReveal);
       window.removeEventListener('resize', update);
       window.removeEventListener('erp:scalechange', update);
       mobile.removeEventListener('change', update);

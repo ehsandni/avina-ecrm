@@ -1,6 +1,8 @@
 @media screen {
   :root[data-erp-scale] {
     zoom: var(--erp-layout-scale);
+    /* A scale change must immediately match the new responsive breakpoints. */
+    transition-property: none;
   }
 }
 
