@@ -1,4 +1,11 @@
 {
+  "برای هر مقصد، قیمت فروش هر نفر را برای کل اقامت تعیین کنید. تیک‌ها فقط برای تغییر گروهی قیمت هستند. نرخ‌ها همراه پیش‌نویس ترکیب‌های منتخب ذخیره می‌شوند.": "Set the selling price per person for the entire stay at each destination. Use the checkboxes only for bulk price changes. Rates are saved with the draft of the selected combinations.",
+  "جست‌وجوی هتل یا اتاق": "Search for a hotel or room",
+  "جمع قیمت فروش دو هتل برای هر نفر نمایش داده می‌شود. فقط ترکیب‌های افزوده‌شده و انتخاب‌شده در بنر و سایت نمایش داده می‌شوند.": "The total selling price for both hotels is shown per person. Only combinations you add and select appear in the banner and on the website.",
+  "فروش ·": "Sale ·",
+  "قیمت فروش هتل‌ها به تفکیک مقصد": "Hotel selling prices by destination",
+  "قیمت فروش هتل‌های هر مقصد را بررسی کنید.": "Review hotel selling prices for each destination.",
+  "گزینهٔ اتاق": "Room option",
   "۷ شب اقامت · ۱ شب پرواز": "7 nights at the hotel · 1 night in flight",
   "افزودن ترکیب هتل‌ها": "Add hotel combination",
   "انتخاب هتل و اتاق": "Select a hotel and room",

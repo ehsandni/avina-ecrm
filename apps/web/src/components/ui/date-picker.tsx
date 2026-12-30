@@ -125,7 +125,11 @@ export function DatePicker({
   const popoverId = `${React.useId()}-calendar`;
   const selectedDate = currentValue.slice(0, 10);
 
-  const days = calendarMonthDays(anchor, calendarSystem);
+  // Forms can mount many closed pickers. Build only the grid on screen.
+  const days =
+    open && calendarView === 'days'
+      ? calendarMonthDays(anchor, calendarSystem)
+      : [];
   const visibleStart = days[0]?.isoDate;
   const visibleEnd = days.at(-1)?.isoDate;
   React.useEffect(() => {
@@ -141,23 +145,29 @@ export function DatePicker({
     () => Array.from({ length: 12 }, (_, index) => yearGridStart + index),
     [yearGridStart],
   );
-  const monthOptions = React.useMemo(
-    () =>
-      Array.from({ length: 12 }, (_, index) => {
-        const month = index + 1;
-        const date = setCalendarMonthYear(
-          anchor,
-          anchorParts.year,
-          month,
-          calendarSystem,
-        );
-        return {
-          month,
-          label: calendarMonthName(date, calendarSystem, calendarEnglish),
-        };
-      }),
-    [anchor, anchorParts.year, calendarSystem, calendarEnglish],
-  );
+  const monthOptions = React.useMemo(() => {
+    if (!open || calendarView !== 'months') return [];
+    return Array.from({ length: 12 }, (_, index) => {
+      const month = index + 1;
+      const date = setCalendarMonthYear(
+        anchor,
+        anchorParts.year,
+        month,
+        calendarSystem,
+      );
+      return {
+        month,
+        label: calendarMonthName(date, calendarSystem, calendarEnglish),
+      };
+    });
+  }, [
+    open,
+    calendarView,
+    anchor,
+    anchorParts.year,
+    calendarSystem,
+    calendarEnglish,
+  ]);
 
   React.useEffect(() => {
     if (!open) return;

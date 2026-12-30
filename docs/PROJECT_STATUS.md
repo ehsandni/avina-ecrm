@@ -1,3 +1,9 @@
+## ERP-HANDSET-CALENDAR-1230 / PC-C
+
+The shared Web date picker now builds day cells only when the day grid is visible and month labels only while selecting a month. Closed Persian and Gregorian controls keep their formatted values without doing hidden grid work. The existing fiscal form test moved from 3.68–4.63 seconds to 17–39 ms in three local runs with the original timeout. The 59 focused Web tests and all three catalog checks passed. Restored seven missing English hotel pricing strings from the merged base for the coverage gate. No API, accounting, date rules, dependencies or migrations changed.
+
+The viewport correction was merged to develop in #2383. The push, PR and independent verification of the same Git tree passed, including the rerun of the Web test job.
+
 ## ACCOUNTING-FIXTURE-ISOLATION / PC-D
 
 The toast acceptance runner submitted explicit Accounting commands. A period in the live ledger cannot isolate test data. Configurations (including detail types) apply to the book across years. Use the disposable PostgreSQL accounting test suites for synthetic writes. Live checks for this task are read-only.
