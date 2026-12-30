@@ -454,3 +454,7 @@ Daily published Antalya packages offer a fourth download, an agency-neutral PNG 
 ## PC-A AUTO-KL-SG
 
 Single overnight KL to Singapore departures with 4+3 flexible person-stay rates support selecting room pairs when no registered combination matches. Recompute from both source rows, with existing draft and publication keys. Same currency only. Nine focused tests passed. No migration.
+
+## PC-A TOUR-NIGHTS-1230
+
+Pricing departure captions show stay nights in place of the short id, retaining flight numbers and capacity. Uses the existing validated hotelNights date calculation. Eight focused tests and scoped lint passed. No migration.
