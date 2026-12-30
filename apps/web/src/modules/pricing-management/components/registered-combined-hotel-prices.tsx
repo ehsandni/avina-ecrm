@@ -432,62 +432,66 @@ export function PriceTable({
   }
 
   return (
-    <fieldset className="grid min-w-0 gap-3" disabled={disabled}>
-      <section className="grid gap-2 rounded-xl border bg-muted/20 p-3">
-        {stay ? (
+    <fieldset className="grid min-w-0 grid-cols-1 gap-3" disabled={disabled}>
+      {stay ? (
+        <div className="flex flex-wrap items-center gap-3">
           <Input
+            className="max-w-sm"
             placeholder="جست‌وجوی هتل یا اتاق"
             aria-label="جست‌وجوی هتل یا اتاق"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-        ) : (
-          <h3 className="font-bold">ترکیب‌های هتل تور</h3>
-        )}
-        <div className="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
-          {sortedGroups
-            .filter(({ group }) => matches(group[0]!))
-            .map(({ key, group }) => {
-              const names = group[0]!.stays
-                .map((stay) => stay.hotelName)
-                .join(' + ');
-              const selectedCount = group.filter((rate) =>
-                ticked.has(rate.id),
-              ).length;
-              const partial = selectedCount > 0 && selectedCount < group.length;
-              return (
-                <label
-                  key={key}
-                  className="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border bg-background p-3 text-sm"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedCount > 0}
-                    aria-checked={partial ? 'mixed' : selectedCount > 0}
-                    aria-label={names}
-                    ref={(input) => {
-                      if (input) input.indeterminate = partial;
-                    }}
-                    disabled={!currentVersion}
-                    onChange={(event) =>
-                      toggleGroup(group, event.target.checked)
-                    }
-                  />
-                  <bdi className="min-w-0 flex-1 break-words">
-                    {names}
-                    {stay && ' · ' + group[0]!.stays[0]!.roomTypeName}
-                  </bdi>
-                  <bdi
-                    dir="ltr"
-                    className="shrink-0 text-xs tabular-nums text-muted-foreground"
-                  >
-                    {selectedCount}/{group.length}
-                  </bdi>
-                </label>
-              );
-            })}
+          <span className="text-xs text-muted-foreground">
+            قیمت هر نفر برای کل اقامت · مبلغ بالا خرید و کادر پایین فروش است.
+          </span>
         </div>
-      </section>
+      ) : (
+        <section className="grid gap-2 rounded-xl border bg-muted/20 p-3">
+          <h3 className="font-bold">ترکیب‌های هتل تور</h3>
+          <div className="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
+            {sortedGroups
+              .filter(({ group }) => matches(group[0]!))
+              .map(({ key, group }) => {
+                const names = group[0]!.stays
+                  .map((stay) => stay.hotelName)
+                  .join(' + ');
+                const selectedCount = group.filter((rate) =>
+                  ticked.has(rate.id),
+                ).length;
+                const partial =
+                  selectedCount > 0 && selectedCount < group.length;
+                return (
+                  <label
+                    key={key}
+                    className="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border bg-background p-3 text-sm"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedCount > 0}
+                      aria-checked={partial ? 'mixed' : selectedCount > 0}
+                      aria-label={names}
+                      ref={(input) => {
+                        if (input) input.indeterminate = partial;
+                      }}
+                      disabled={!currentVersion}
+                      onChange={(event) =>
+                        toggleGroup(group, event.target.checked)
+                      }
+                    />
+                    <bdi className="min-w-0 flex-1 break-words">{names}</bdi>
+                    <bdi
+                      dir="ltr"
+                      className="shrink-0 text-xs tabular-nums text-muted-foreground"
+                    >
+                      {selectedCount}/{group.length}
+                    </bdi>
+                  </label>
+                );
+              })}
+          </div>
+        </section>
+      )}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border p-3">
         <Button
           type="button"
@@ -515,7 +519,7 @@ export function PriceTable({
           <NativeSearchSelect
             aria-label="انتخاب بر اساس ترکیب"
             value={composition}
-            className="w-full sm:w-44"
+            className="w-full sm:w-52"
             onChange={(event) => {
               const kind = event.target.value as typeof composition;
               setComposition(kind);
@@ -633,166 +637,282 @@ export function PriceTable({
         </p>
       )}
       {error && <p role="alert">{error}</p>}
-      <div
-        className={
-          stay ? 'grid max-h-[34rem] gap-3 overflow-y-auto' : 'grid gap-3'
-        }
-      >
-        {sortedGroups
-          .filter(({ group }) => matches(group[0]!))
-          .map(({ key, group }) => {
-            const first = group[0]!;
-            const hotelNames = first.stays
-              .map((stay) => stay.hotelName)
-              .join(' + ');
-            return (
-              <div key={key} className="overflow-x-auto rounded-xl border">
-                <div className="grid gap-1 border-b bg-muted/80 px-3 py-2.5">
-                  <h3 className="font-bold">
-                    <bdi>{hotelNames}</bdi>
-                  </h3>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                    {first.stays.map((stay) => (
-                      <span key={stay.cityId}>
-                        <bdi>{stay.roomTypeName}</bdi> ·{' '}
-                        <bdi dir="ltr">
-                          {stay.checkIn} — {stay.checkOut}
-                        </bdi>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <table className="w-full min-w-[36rem] text-sm">
-                  <thead className="bg-muted/40 text-start">
-                    <tr>
-                      <th scope="col" className="w-16 px-3 py-2 text-start">
-                        انتخاب
+      {stay ? (
+        <div className="max-h-[36rem] min-w-0 overflow-auto rounded-xl border">
+          <table className="w-full min-w-[40rem] table-fixed text-start text-sm tabular-nums">
+            <caption className="sr-only">
+              قیمت خرید و فروش اتاق‌های {rates[0]?.stays[0]?.cityName}
+            </caption>
+            <thead className="sticky top-0 z-10 bg-muted text-xs">
+              <tr>
+                <th scope="col" className="w-[26%] px-3 py-3 text-start">
+                  هتل و نوع اتاق
+                </th>
+                {hotelStayPriceKinds.map((kind) => (
+                  <th key={kind} scope="col" className="px-1 py-3">
+                    {compositionLabels[kind]}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {!visible.length && (
+                <tr>
+                  <td colSpan={6} className="p-5 text-center">
+                    هتل یا اتاقی پیدا نشد.
+                  </td>
+                </tr>
+              )}
+              {sortedGroups
+                .filter(({ group }) => matches(group[0]!))
+                .map(({ key, group }) => {
+                  const room = group[0]!.stays[0]!;
+                  const name = room.hotelName + ' · ' + room.roomTypeName;
+                  const count = group.filter((rate) =>
+                    ticked.has(rate.id),
+                  ).length;
+                  return (
+                    <tr
+                      key={key}
+                      className="border-t even:bg-muted/20 hover:bg-muted/40"
+                    >
+                      <th scope="row" className="px-2 py-2 text-start">
+                        <label className="flex cursor-pointer items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={count === group.length}
+                            ref={(el) => {
+                              if (el)
+                                el.indeterminate =
+                                  count > 0 && count < group.length;
+                            }}
+                            aria-label={name}
+                            onChange={(e) =>
+                              toggleGroup(group, e.target.checked)
+                            }
+                          />
+                          <span className="grid min-w-0 gap-1 break-words">
+                            <bdi>{room.hotelName}</bdi>
+                            <bdi className="text-xs font-normal text-muted-foreground">
+                              {room.roomTypeName}
+                            </bdi>
+                          </span>
+                        </label>
                       </th>
-                      <th scope="col" className="px-3 py-2 text-start">
-                        ترکیب اتاق
-                      </th>
-                      <th scope="col" className="w-1/4 px-3 py-2 text-start">
-                        {first.kind ? 'قیمت خرید هتل · هر نفر' : 'خرید'}
-                      </th>
-                      <th scope="col" className="w-1/4 px-3 py-2 text-start">
-                        {first.kind ? 'قیمت فروش · هر نفر' : 'فروش مشترک'}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {group.map((rate) => {
-                      const definition = selected.get(rate.id);
-                      const sale =
-                        definition?.sales?.[0]?.amount ??
-                        unselected.find(
-                          (item) =>
-                            item.id === rate.id &&
-                            item.registeredRate?.version ===
-                              batch.registeredHotelRates!.version,
-                        )?.sales?.[0]?.amount ??
-                        rate.total;
-                      const title = rate.kind
-                        ? compositionLabels[rate.kind]
-                        : 'جمع این ترکیب';
-                      const label = hotelNames + ' · ' + title;
-                      return (
-                        <tr
-                          key={rate.id}
-                          className="border-t hover:bg-muted/30"
-                        >
-                          <td className="px-3 py-2">
-                            <input
-                              type="checkbox"
-                              checked={ticked.has(rate.id)}
-                              aria-label={label}
-                              disabled={!currentVersion}
-                              onChange={(event) =>
-                                toggle(rate, event.target.checked)
+                      {hotelStayPriceKinds.map((kind) => {
+                        const rate = group.find((item) => item.kind === kind);
+                        if (!rate)
+                          return (
+                            <td
+                              key={kind}
+                              className="text-center text-xs text-muted-foreground"
+                            >
+                              بدون نرخ
+                            </td>
+                          );
+                        const sale = stay.sales[rate.id] ?? rate.total;
+                        const label = name + ' · ' + compositionLabels[kind];
+                        return (
+                          <td
+                            key={kind}
+                            className="border-s px-1.5 py-2 align-top"
+                          >
+                            <label className="mb-1 flex cursor-pointer items-center justify-between gap-1 text-xs text-muted-foreground">
+                              <input
+                                type="checkbox"
+                                aria-label={label}
+                                checked={ticked.has(rate.id)}
+                                onChange={(e) => toggle(rate, e.target.checked)}
+                              />
+                              <bdi dir="ltr" className="break-all">
+                                {currencySymbol(rate.currencyCode)} {rate.total}
+                              </bdi>
+                            </label>
+                            <MoneyInput
+                              className="h-9 rounded-lg px-1.5 text-center font-medium"
+                              aria-label={'فروش ' + label}
+                              maxWholeDigits={15}
+                              value={
+                                editingPrice === rate.id ? (raw ?? sale) : sale
+                              }
+                              onFocus={() => setEditingPrice(rate.id)}
+                              onBlur={() => {
+                                setEditingPrice('');
+                                setRaw(null);
+                              }}
+                              onValueChange={(amount) =>
+                                editStay(rate.id, rate.currencyCode, amount)
                               }
                             />
+                            {stay.sales[rate.id] !== undefined && (
+                              <div className="flex">
+                                <HotelPriceDifference
+                                  purchase={rate.total}
+                                  sale={sale}
+                                  currency={rate.currencyCode}
+                                />
+                              </div>
+                            )}
                           </td>
-                          <th
-                            scope="row"
-                            className="px-3 py-2 text-start font-medium"
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="grid gap-3">
+          {sortedGroups
+            .filter(({ group }) => matches(group[0]!))
+            .map(({ key, group }) => {
+              const first = group[0]!;
+              const hotelNames = first.stays
+                .map((stay) => stay.hotelName)
+                .join(' + ');
+              return (
+                <div key={key} className="overflow-x-auto rounded-xl border">
+                  <div className="grid gap-1 border-b bg-muted/80 px-3 py-2.5">
+                    <h3 className="font-bold">
+                      <bdi>{hotelNames}</bdi>
+                    </h3>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      {first.stays.map((stay) => (
+                        <span key={stay.cityId}>
+                          <bdi>{stay.roomTypeName}</bdi> ·{' '}
+                          <bdi dir="ltr">
+                            {stay.checkIn} — {stay.checkOut}
+                          </bdi>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <table className="w-full min-w-[36rem] text-sm">
+                    <thead className="bg-muted/40 text-start">
+                      <tr>
+                        <th scope="col" className="w-16 px-3 py-2 text-start">
+                          انتخاب
+                        </th>
+                        <th scope="col" className="px-3 py-2 text-start">
+                          ترکیب اتاق
+                        </th>
+                        <th scope="col" className="w-1/4 px-3 py-2 text-start">
+                          {first.kind ? 'قیمت خرید هتل · هر نفر' : 'خرید'}
+                        </th>
+                        <th scope="col" className="w-1/4 px-3 py-2 text-start">
+                          {first.kind ? 'قیمت فروش · هر نفر' : 'فروش مشترک'}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {group.map((rate) => {
+                        const definition = selected.get(rate.id);
+                        const sale =
+                          definition?.sales?.[0]?.amount ??
+                          unselected.find(
+                            (item) =>
+                              item.id === rate.id &&
+                              item.registeredRate?.version ===
+                                batch.registeredHotelRates!.version,
+                          )?.sales?.[0]?.amount ??
+                          rate.total;
+                        const title = rate.kind
+                          ? compositionLabels[rate.kind]
+                          : 'جمع این ترکیب';
+                        const label = hotelNames + ' · ' + title;
+                        return (
+                          <tr
+                            key={rate.id}
+                            className="border-t hover:bg-muted/30"
                           >
-                            {title}
-                            {rate.kind &&
-                              hotelStayPriceChildAges(rate.kind).map(
-                                ({ min, maxExclusive }) => (
-                                  <span
-                                    key={min}
-                                    className="text-xs text-muted-foreground"
-                                  >
-                                    {' '}
-                                    · {min} تا کمتر از {maxExclusive}
-                                  </span>
-                                ),
-                              )}
-                          </th>
-                          <td className="whitespace-nowrap px-3 py-2">
-                            <div className="flex items-center">
-                              <bdi dir="ltr" className="shrink-0">
-                                {currencySymbol(rate.currencyCode)}{' '}
-                                {stay ? rate.total : wholePrice(rate.total)}
-                              </bdi>
-                              <HotelPriceDifference
-                                purchase={rate.total}
-                                sale={sale}
-                                currency={rate.currencyCode}
+                            <td className="px-3 py-2">
+                              <input
+                                type="checkbox"
+                                checked={ticked.has(rate.id)}
+                                aria-label={label}
+                                disabled={!currentVersion}
+                                onChange={(event) =>
+                                  toggle(rate, event.target.checked)
+                                }
                               />
-                            </div>
-                          </td>
-                          <td className="min-w-40 px-3 py-2">
-                            <div className="flex items-center gap-2">
-                              <MoneyInput
-                                aria-label={'فروش ' + label}
-                                maxWholeDigits={15}
-                                onFocus={() => setEditingPrice(rate.id)}
-                                onBlur={() => {
-                                  setEditingPrice('');
-                                  setRaw(null);
-                                }}
-                                value={
-                                  editingPrice === rate.id
-                                    ? (raw ?? sale)
-                                    : stay
+                            </td>
+                            <th
+                              scope="row"
+                              className="px-3 py-2 text-start font-medium"
+                            >
+                              {title}
+                              {rate.kind &&
+                                hotelStayPriceChildAges(rate.kind).map(
+                                  ({ min, maxExclusive }) => (
+                                    <span
+                                      key={min}
+                                      className="text-xs text-muted-foreground"
+                                    >
+                                      {' '}
+                                      · {min} تا کمتر از {maxExclusive}
+                                    </span>
+                                  ),
+                                )}
+                            </th>
+                            <td className="whitespace-nowrap px-3 py-2">
+                              <div className="flex items-center">
+                                <bdi dir="ltr" className="shrink-0">
+                                  {currencySymbol(rate.currencyCode)}{' '}
+                                  {wholePrice(rate.total)}
+                                </bdi>
+                                <HotelPriceDifference
+                                  purchase={rate.total}
+                                  sale={sale}
+                                  currency={rate.currencyCode}
+                                />
+                              </div>
+                            </td>
+                            <td className="min-w-40 px-3 py-2">
+                              <div className="flex items-center gap-2">
+                                <MoneyInput
+                                  aria-label={'فروش ' + label}
+                                  maxWholeDigits={15}
+                                  onFocus={() => setEditingPrice(rate.id)}
+                                  onBlur={() => setEditingPrice('')}
+                                  value={
+                                    editingPrice === rate.id
                                       ? sale
                                       : wholePrice(sale)
-                                }
-                                disabled={!definition || !currentVersion}
-                                onValueChange={(sale) =>
-                                  stay
-                                    ? editStay(rate.id, rate.currencyCode, sale)
-                                    : onChange(
-                                        value.map((item) =>
-                                          item.id === rate.id
-                                            ? {
-                                                ...item,
-                                                sales: [
-                                                  {
-                                                    currencyCode:
-                                                      rate.currencyCode,
-                                                    amount: sale,
-                                                  },
-                                                ],
-                                              }
-                                            : item,
-                                        ),
-                                      )
-                                }
-                              />
-                              <bdi>{currencySymbol(rate.currencyCode)}</bdi>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            );
-          })}
-      </div>
+                                  }
+                                  disabled={!definition || !currentVersion}
+                                  onValueChange={(sale) =>
+                                    onChange(
+                                      value.map((item) =>
+                                        item.id === rate.id
+                                          ? {
+                                              ...item,
+                                              sales: [
+                                                {
+                                                  currencyCode:
+                                                    rate.currencyCode,
+                                                  amount: sale,
+                                                },
+                                              ],
+                                            }
+                                          : item,
+                                      ),
+                                    )
+                                  }
+                                />
+                                <bdi>{currencySymbol(rate.currencyCode)}</bdi>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })}
+        </div>
+      )}
     </fieldset>
   );
 }

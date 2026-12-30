@@ -510,3 +510,7 @@ Shared combined-hotel definition adds optional draft sales for pricing web and A
 ## HR-SYNC-NOW-1230 PC-D COMPLETE - reservation released
 
 Owner-directed manual sync action in the employee attendance header. Reserve hr-unified-section.tsx, scoped HR sync helper/tests and own status notes on codex/pc-d-hr-sync-now-1230. Existing HR permissions, endpoint, schedule and data scope. No migration, dependencies or Workbench edits.
+
+## PC-A STAY-MATRIX
+Reserved independent destination price table layout and tests.
+Completed independent destination price matrix. Released.
