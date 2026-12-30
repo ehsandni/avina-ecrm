@@ -1,3 +1,13 @@
+## ERP-HANDSET-CALENDAR-1230 / PC-C — READY FOR REVIEW
+
+Integrated the new pricing workspace fingerprint and hotel pair source route from #2393, and the 11 additional English labels. Preserved the upstream fare copy implementation and #2394 manual sync change. Normalized the handoff heading spacing. File reservations released.
+
+Follow up #2383 on `codex/pc-c-erp-handset-calendar-cost-1230`. Deferred hidden Web DatePicker grid calculations, added focused render tests and refreshed the generated source inventory. Preserved public props, calendar arithmetic, markup, styling and desktop behaviour. No API, accounting logic, dependency or migration changes.
+
+Updated docs/PROJECT_STATUS.md and only the eleven English hotel pricing entries required by the integrated base through #2391.
+
+Integrated the existing PC-C lint fixes from dab6d251b and 2297c06eb on identical base blobs. The scoped fixes are retained after incorporating the newer API additions. No independent pricing changes or backend release.
+
 ## ACCOUNTING-FIXTURE-ISOLATION / PC-D — READY
 
 Owner-requested audit after merged toast acceptance #2319. Reserve AccountingService command and snapshot, Finance fiscal context, Web ledger allocation and detail selectors, tests, scoped English catalog entries and optional AccountingConfigurationV1 provenance flag. API and Web ship together. New calendar codes via save-period require explicit creation intent. Existing allocations, year IDs and command replay retain compatibility. No live writes, migrations or dependency changes.
@@ -10,7 +20,7 @@ Owner-requested Finance receipt trace, Sales inbox projection and accounting eve
 
 Completed and released the shared PC-B/PC-D accounting detail code suggestion, editor, focused tests, English labels and [numbering notes](docs/tasks/FIN-CODING-001.md) on `codex/pc-d-detail-code-tab-1229`. Preserved the API shape, global issuance checks and bank numbering. No migration or dependency change.
 
-## ERP-HANDSET-VIEWPORT-1230 / PC-C — READY FOR REVIEW
+## ERP-HANDSET-VIEWPORT-1230 / PC-C — MERGED #2383
 
 PR #2383 verification follow-up reserved and released on the same branch. Restored six missing Web English entries in `apps/web/src/i18n/en-catalog.json` after #2381 and #2382. Integration retains the complete upstream test helper and independent-pair coverage from #2387. No pricing, accounting or API behavior changes. The phone deployment excludes the catalog synchronization.
 
@@ -487,19 +497,24 @@ Reserved sales grid filter and pair price regression tests.
 Completed sales filtering and selection regression checks. Released.
 
 ## PC-A STAY-SALES
+
 Reserved independent stay sales and selected combined quotes. Web, draft storage and tests.
 Shared combined-hotel definition adds optional draft sales for pricing web and API. Release after focused coverage. Completed.
 
 ## HR-SYNC-NOW-1230 PC-D COMPLETE - reservation released
+
 Owner-directed manual sync action in the employee attendance header. Reserve hr-unified-section.tsx, scoped HR sync helper/tests and own status notes on codex/pc-d-hr-sync-now-1230. Existing HR permissions, endpoint, schedule and data scope. No migration, dependencies or Workbench edits.
 
 ## PC-A STAY-MATRIX
+
 Reserved independent destination price table layout and tests.
 Completed independent destination price matrix. Released.
 
 ## HR-SYNC-TIMEOUT-1230 PC-D VERIFIED - reservation released
+
 Reserve the manual sync helper, HR request options and sync regression test for the production 30s abort, plus bounded web activation and live verification. No other request timeout changes.
 
 ## PC-A COPY-STAY-PAIRS
+
 Reserved pricing web selected pair copy across departures and tests.
 Scoped shared source interface to pricing API and web. Completed and released.

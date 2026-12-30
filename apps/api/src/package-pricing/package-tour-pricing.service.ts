@@ -1970,7 +1970,11 @@ export class PackageTourPricingService {
         combined = quoteCombinedHotels(
           grid,
           (draft.hotelCombinations as unknown as CombinedHotelPackageV1[]).map(
-            ({ staySales: _draftOnly, ...definition }) => definition,
+            (combination) => {
+              const definition = { ...combination };
+              delete definition.staySales;
+              return definition;
+            },
           ),
         );
         if (!combined.length) throw Error('حداقل یک ترکیب کامل هتل لازم است.');
