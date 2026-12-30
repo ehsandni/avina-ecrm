@@ -154,6 +154,12 @@ export function AccountingLedgerEditor({
     });
   };
   const openPeriod = (row: AccountingPeriodV1) => {
+    if (
+      years.some((year) => year.id === row.fiscalYearId && year.testFixture)
+    ) {
+      setError('دوره آزمایشی فقط برای بررسی سوابق نمایش داده می‌شود.');
+      return;
+    }
     setSelectedAllocationId(row.id);
     setError('');
     setPeriod({
@@ -448,7 +454,10 @@ export function AccountingLedgerEditor({
                           }}
                         />
                       </td>
-                      <td className="p-3">{year?.title}</td>
+                      <td className="p-3">
+                        {year?.title}
+                        {year?.testFixture && ' (آزمایشی)'}
+                      </td>
                       <td className="p-3">
                         <AccountingDate value={row.startDate} />
                       </td>
@@ -537,6 +546,7 @@ export function AccountingLedgerEditor({
         {period && !creating && (
           <AccountingFiscalAllocationForm
             draft={period}
+            knownYearCodes={years.map((year) => year.code)}
             locked={locked}
             onChange={setPeriod}
             onSubmit={() => void saveAllocation()}

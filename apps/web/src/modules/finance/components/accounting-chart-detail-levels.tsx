@@ -35,7 +35,7 @@ export function AccountingChartDetailLevels({
   const controlled =
     level === null ? [] : attributes[`detail${level}NatureTypeIds`];
   const choices = types
-    .filter((type) => type.kind === 'detail-types')
+    .filter((type) => type.kind === 'detail-types' && !type.testFixture)
     .sort((a, b) => a.title.localeCompare(b.title, 'fa'));
   return (
     <div className="grid min-h-64 gap-3 @min-[30rem]:grid-cols-[minmax(10rem,1fr)_2fr]">

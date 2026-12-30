@@ -309,6 +309,7 @@ describe('shared default resolution', () => {
       accountingBook: {
         findFirst: vi.fn().mockResolvedValue({ id: 'book', version: 1 }),
       },
+      accountingCommand: { findMany: vi.fn().mockResolvedValue([]) },
       accountingPeriod: { findMany: vi.fn().mockResolvedValue(periods) },
     },
   };

@@ -42,6 +42,7 @@ describe('chart detail-level grid', () => {
     const catalogue: AccountingConfigurationV1[] = [
       ...types,
       { ...types[0]!, id: 'company', title: 'شرکت' },
+      { ...types[0]!, id: 'fixture', title: 'شرکت', testFixture: true },
       { ...types[0]!, id: 'inactive', title: 'نوع غیرفعال', active: false },
       { ...types[0]!, id: 'year', title: 'سال آزمایشی', kind: 'fiscal-years' },
     ];
@@ -54,10 +55,11 @@ describe('chart detail-level grid', () => {
         />,
       );
       for (const type of catalogue.filter(
-        (type) => type.kind === 'detail-types',
+        (type) => type.kind === 'detail-types' && !type.testFixture,
       ))
         expect(html).toContain(`id="coa-detail-type-${type.id}"`);
       expect(html).not.toContain('coa-detail-type-year');
+      expect(html).not.toContain('coa-detail-type-fixture');
       expect(
         html.match(/<input[^>]*id="coa-detail-type-inactive"[^>]*>/)?.[0],
       ).toContain('disabled');

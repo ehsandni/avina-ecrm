@@ -49,7 +49,7 @@ export function AccountingDetailConversion({
   const [tab, setTab] = useState('main'),
     [notes, setNotes] = useState(() => parseSetupNotes(selected?.notes));
   const types = book.configurations.filter(
-    (row) => row.kind === 'detail-types' && row.active,
+    (row) => row.kind === 'detail-types' && row.active && !row.testFixture,
   );
   const entity =
     entities[types.find((row) => row.id === systemTypeId)?.title ?? ''] ?? '';
