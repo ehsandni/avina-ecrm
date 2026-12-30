@@ -23,7 +23,7 @@ export class HrApiError extends Error {
 }
 export async function hrRequest<T>(
   path: string,
-  init: RequestInit = {},
+  init: RequestInit & { timeoutMs?: number } = {},
 ): Promise<T> {
   const base = getPublicApiBaseUrl();
   if (!base) throw new HrApiError('آدرس سرویس منابع انسانی تنظیم نشده است.', 0);

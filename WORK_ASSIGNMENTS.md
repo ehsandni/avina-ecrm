@@ -497,6 +497,9 @@ Owner-directed manual sync action in the employee attendance header. Reserve hr-
 Reserved independent destination price table layout and tests.
 Completed independent destination price matrix. Released.
 
+## HR-SYNC-TIMEOUT-1230 PC-D VERIFIED - reservation released
+Reserve the manual sync helper, HR request options and sync regression test for the production 30s abort, plus bounded web activation and live verification. No other request timeout changes.
+
 ## PC-A COPY-STAY-PAIRS
 Reserved pricing web selected pair copy across departures and tests.
 Scoped shared source interface to pricing API and web. Completed and released.
