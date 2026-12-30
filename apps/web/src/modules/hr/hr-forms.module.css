@@ -487,6 +487,32 @@
     width: var(--phone-target);
     height: var(--phone-target);
   }
+  .orgViewport {
+    padding: 0.375rem;
+    overscroll-behavior-inline: contain;
+  }
+  .orgNode {
+    padding: 0.875rem;
+    max-width: 16rem;
+    overflow-wrap: anywhere;
+  }
+  .orgNodeActions {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 0.625rem;
+  }
+  .orgEditButton {
+    min-width: var(--phone-target);
+    min-height: var(--phone-target);
+  }
+  .radanChart .orgBranch {
+    padding-inline: 0.375rem;
+  }
+  .orgLevel {
+    gap: 1rem;
+  }
   .orgZoomControls {
     gap: 0.375rem;
     max-width: 100%;

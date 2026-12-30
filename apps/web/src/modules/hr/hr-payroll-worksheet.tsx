@@ -18,6 +18,7 @@ import {
 } from '@nora/contracts';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/overlays';
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
+import { PhoneFilterToggle } from '@/components/ui/phone-menu-toggle';
 import {
   HrButton,
   HrLoading,
@@ -403,9 +404,10 @@ export function HrPayrollWorksheet({ data }: { data: HrBootstrapDto }) {
   )
     .sort()
     .reverse();
-  const listFiltersChanged = (
+  const changedFilters = (
     Object.keys(listFilters) as (keyof PayrollListFilters)[]
-  ).some((key) => listFilters[key] !== defaultPayrollListFilters[key]);
+  ).filter((key) => listFilters[key] !== defaultPayrollListFilters[key]);
+  const listFiltersChanged = changedFilters.length > 0;
   const updateListFilter = <K extends keyof PayrollListFilters>(
     key: K,
     value: PayrollListFilters[K],
@@ -762,6 +764,9 @@ export function HrPayrollWorksheet({ data }: { data: HrBootstrapDto }) {
                 placeholder="دوره یا شعبه"
               />
             </label>
+            <PhoneFilterToggle
+              active={changedFilters.filter((key) => key !== 'query').length}
+            />
             <label>
               شعبه
               <NativeSearchSelect

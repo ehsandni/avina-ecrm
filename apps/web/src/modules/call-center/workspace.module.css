@@ -1035,7 +1035,8 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   }
   .search,
-  .search input {
+  .search input,
+  .pagination button {
     min-height: var(--phone-target);
   }
   .searchField,

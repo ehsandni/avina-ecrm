@@ -742,6 +742,7 @@ export function HrEmployees({
         </div>
         <HrTable
           data={dataset}
+          phoneSummary={['شرکت و واحد', 'وضعیت']}
           {...selection}
           onOpen={(index) => onProfile(filtered[index]!)}
           {...(store.data!.capabilities.write

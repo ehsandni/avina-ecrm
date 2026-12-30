@@ -1,6 +1,7 @@
 'use client';
 import { useId, useState, type ReactNode } from 'react';
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
@@ -169,6 +170,7 @@ export function HrTable({
   showOpenButton = false,
   showSelection = true,
   pinEmployeeColumns = false,
+  phoneSummary,
   unreadIds,
 }: {
   data: HrPreviewDataset;
@@ -185,6 +187,8 @@ export function HrTable({
   showOpenButton?: boolean;
   showSelection?: boolean;
   pinEmployeeColumns?: boolean;
+  /** Additional fields to keep beside the name and code in the handset overview. */
+  phoneSummary?: readonly string[];
   unreadIds?: ReadonlySet<string>;
 }) {
   const localSelection = useHrRowSelection(data.columns.join('|'));
@@ -194,6 +198,7 @@ export function HrTable({
   const hasActions =
     (onOpen && showOpenButton) || onEdit || onDelete || onAssess || rowActions;
   const [page, setPage] = useState(0);
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const currentPage = Math.min(
     page,
     Math.max(0, Math.ceil(data.rows.length / 20) - 1),
@@ -233,6 +238,7 @@ export function HrTable({
       >
         <table
           className={ui.table}
+          data-phone-records={phoneSummary ? 'hr' : undefined}
           data-pin-employee={pinEmployeeColumns || undefined}
           data-selection={showSelection || undefined}
         >
@@ -240,13 +246,24 @@ export function HrTable({
             <tr>
               {showSelection ? (
                 <th scope="col" className={ui.selectionCell}>
-                  <input
-                    type="checkbox"
-                    aria-label="انتخاب همه رکوردهای این صفحه"
-                    checked={allSelected}
-                    disabled={busy || !visibleIds.length}
-                    onChange={(e) => toggle(visibleIds, e.target.checked)}
-                  />
+                  <label className="contents">
+                    <input
+                      type="checkbox"
+                      aria-label="انتخاب همه رکوردهای این صفحه"
+                      checked={allSelected}
+                      disabled={busy || !visibleIds.length}
+                      onChange={(e) => toggle(visibleIds, e.target.checked)}
+                    />
+                    {phoneSummary ? (
+                      <span
+                        className="hidden"
+                        data-phone-label=""
+                        aria-hidden="true"
+                      >
+                        انتخاب همه رکوردهای این صفحه
+                      </span>
+                    ) : null}
+                  </label>
                 </th>
               ) : null}
               {data.columns.map((column, i) => (
@@ -274,9 +291,12 @@ export function HrTable({
           <tbody>
             {data.rows.slice(start, start + 20).map((row, offset) => {
               const index = start + offset;
+              const rowKey = recordKey(data, index);
+              const expanded = !!phoneSummary && expandedKey === rowKey;
               return (
                 <tr
-                  key={recordKey(data, index) || index}
+                  key={rowKey || index}
+                  data-phone-expanded={expanded || undefined}
                   data-unread={
                     unreadIds?.has(recordKey(data, index)) || undefined
                   }
@@ -287,20 +307,28 @@ export function HrTable({
                 >
                   {showSelection ? (
                     <td className={ui.selectionCell}>
-                      <input
-                        type="checkbox"
-                        aria-label={`انتخاب ${cellText(row[1]) || cellText(row[0])}`}
-                        checked={selected.has(recordKey(data, index))}
-                        disabled={busy}
-                        onChange={(e) =>
-                          toggle([recordKey(data, index)], e.target.checked)
-                        }
-                      />
+                      <label className="contents">
+                        <input
+                          type="checkbox"
+                          aria-label={`انتخاب ${cellText(row[1]) || cellText(row[0])}`}
+                          checked={selected.has(recordKey(data, index))}
+                          disabled={busy}
+                          onChange={(e) =>
+                            toggle([recordKey(data, index)], e.target.checked)
+                          }
+                        />
+                      </label>
                     </td>
                   ) : null}
                   {data.columns.map((column, col) => (
                     <td
                       key={`${column}-${col}`}
+                      data-phone-more={
+                        (phoneSummary &&
+                          col > 1 &&
+                          !phoneSummary.includes(column)) ||
+                        undefined
+                      }
                       className={cn(
                         col === 1 && ui.primaryCell,
                         pinEmployeeColumns &&
@@ -308,6 +336,15 @@ export function HrTable({
                           (col === 0 ? ui.pinnedPersonnel : ui.pinnedEmployee),
                       )}
                     >
+                      {phoneSummary && col !== 1 ? (
+                        <span
+                          className="hidden"
+                          data-phone-label=""
+                          aria-hidden="true"
+                        >
+                          {column}
+                        </span>
+                      ) : null}
                       {col === 1 && onOpen ? (
                         <button
                           className={ui.link}
@@ -321,6 +358,20 @@ export function HrTable({
                       ) : (
                         <HrCellValue cell={row[col]} />
                       )}
+                      {phoneSummary && col === 1 ? (
+                        <button
+                          className="hidden"
+                          type="button"
+                          data-phone-record-toggle=""
+                          aria-expanded={expanded}
+                          aria-label={`${expanded ? 'بستن جزئیات' : 'مشاهده جزئیات'} ${cellText(row[1])}`}
+                          onClick={() =>
+                            setExpandedKey(expanded ? null : rowKey)
+                          }
+                        >
+                          <ChevronDown aria-hidden="true" size={18} />
+                        </button>
+                      ) : null}
                     </td>
                   ))}
                   {hasActions ? (

@@ -247,6 +247,27 @@ describe('connected HR forms and selection exports', () => {
     expect(html.match(/type="checkbox"/g)).toHaveLength(3);
     expect(html).toContain('انتخاب همه رکوردهای این صفحه');
     expect(html).not.toContain('>مشاهده ');
+    expect(html).not.toContain('data-phone-record-toggle');
+  });
+  it('keeps one copy of each personnel record and its selection in the phone summary', () => {
+    const html = renderToStaticMarkup(
+      <HrTable
+        data={{
+          columns: ['کد', 'نام', 'واحد', 'مدیر مستقیم'],
+          rows: [['CODE-19', 'کارمند نمونه', 'فروش', 'مدیر نمونه']],
+          recordIds: ['employee-19'],
+          totalLabel: '',
+        }}
+        phoneSummary={['واحد']}
+        onOpen={() => undefined}
+      />,
+    );
+    expect(html.match(/type="checkbox"/g)).toHaveLength(2);
+    expect(html.match(/CODE-19/g)).toHaveLength(1);
+    expect(html.match(/data-phone-more="true"/g)).toHaveLength(1);
+    expect(html).toContain('مدیر نمونه');
+    expect(html).toContain('aria-label="مشاهده جزئیات کارمند نمونه"');
+    expect(html).toContain('aria-expanded="false"');
   });
   it('hides duplicate employee/company fields while keeping their values in the form model', () => {
     const html = renderToStaticMarkup(

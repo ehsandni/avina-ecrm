@@ -4,6 +4,7 @@ import {
   useRef,
   type ForwardedRef,
 } from 'react';
+import { phoneMedia } from '@/lib/phone-media';
 
 type Edges = Pick<DOMRect, 'left' | 'right'>;
 
@@ -26,9 +27,7 @@ export function useVisibleTab<T extends HTMLElement = HTMLDivElement>(
   useEffect(() => {
     const list = ref.current;
     if (!list || typeof window.matchMedia !== 'function') return;
-    const phone = window.matchMedia(
-      '(width < 48rem), (width < 64rem) and (height < 30rem) and (pointer: coarse)',
-    );
+    const phone = window.matchMedia(phoneMedia);
     const reveal = () => {
       if (!phone.matches || list.scrollWidth <= list.clientWidth) return;
       const selected = list.querySelector<HTMLElement>(

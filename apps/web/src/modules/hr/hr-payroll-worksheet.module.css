@@ -326,3 +326,31 @@
     font-size: 16px;
   }
 }
+
+@media screen and (width < 48rem),
+  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
+  .listFilters {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: var(--phone-gap);
+  }
+  .listFilters label:first-child {
+    grid-column: 1 / -1;
+  }
+  .listFilters label {
+    font-size: var(--phone-label);
+  }
+  .listFilters input,
+  .filters input,
+  .form input,
+  .grid input,
+  .grid output {
+    min-height: var(--phone-target);
+  }
+  .listTools > div,
+  .listTools > div button {
+    flex: 1 1 auto;
+  }
+  .empty {
+    padding: 1.5rem var(--phone-gutter);
+  }
+}

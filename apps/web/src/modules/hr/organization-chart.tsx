@@ -1,5 +1,6 @@
 'use client';
 import { uiConfirm } from '@/i18n/dialogs';
+import { phoneMedia } from '@/lib/phone-media';
 
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 
@@ -608,6 +609,29 @@ export function OrganizationChart({
     height: 1,
   });
   const roots = nodes.filter((node) => !node.parentId);
+  const firstRootId = roots[0]?.id;
+  // Start at the top node instead of a blank edge of the wide drawing.
+  // Only pan the inner viewport. Manual panning and saved positions are left alone.
+  useLayoutEffect(() => {
+    if (!firstRootId || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia(phoneMedia);
+    const center = () => {
+      if (!media.matches) return;
+      const viewport = chartRef.current?.closest(`.${styles.orgViewport}`);
+      const root = nodeRefs.current.get(firstRootId);
+      if (!viewport || !root || viewport.scrollWidth <= viewport.clientWidth)
+        return;
+      const area = viewport.getBoundingClientRect();
+      const node = root.getBoundingClientRect();
+      viewport.scrollBy({
+        left: node.left + node.width / 2 - area.left - area.width / 2,
+        behavior: 'instant',
+      });
+    };
+    center();
+    media.addEventListener('change', center);
+    return () => media.removeEventListener('change', center);
+  }, [firstRootId, zoom]);
   const [preview, setPreview] = useState<
     Record<string, { x: number; y: number }>
   >({});
