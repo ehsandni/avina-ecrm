@@ -1,10 +1,12 @@
 ## ERP-HANDSET-CALENDAR-1230 / PC-C — READY FOR REVIEW
 
+Integrated the new pricing workspace fingerprint and hotel pair source route from #2393, and the 11 additional English labels. The upstream fare copy implementation is preserved. File reservations released.
+
 Follow up #2383 on `codex/pc-c-erp-handset-calendar-cost-1230`. Deferred hidden Web DatePicker grid calculations, added focused render tests and refreshed the generated source inventory. Preserved public props, calendar arithmetic, markup, styling and desktop behaviour. No API, accounting logic, dependency or migration changes.
 
 Updated docs/PROJECT_STATUS.md and only the eleven English hotel pricing entries required by the integrated base through #2391.
 
-Integrated the existing PC-C lint fixes from dab6d251b and 2297c06eb on identical base blobs. The API publication and Web stay-sales files match both reviewed changes byte for byte. Released the file reservations after pricing tests and inventory checks. No independent pricing changes or backend release.
+Integrated the existing PC-C lint fixes from dab6d251b and 2297c06eb on identical base blobs. The scoped fixes are retained after incorporating the newer API additions. No independent pricing changes or backend release.
 
 ## ACCOUNTING-FIXTURE-ISOLATION / PC-D — READY
 
@@ -509,5 +511,6 @@ Reserved independent destination price table layout and tests.
 Completed independent destination price matrix. Released.
 
 ## PC-A COPY-STAY-PAIRS
+
 Reserved pricing web selected pair copy across departures and tests.
 Scoped shared source interface to pricing API and web. Completed and released.

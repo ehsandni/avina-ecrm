@@ -6,6 +6,8 @@ The viewport correction was merged to develop in #2383. The push, PR and indepen
 
 The #2392 quality gate also exposed two unused destructuring bindings from the merged pricing change. Reused the same PC-C patches as #2386 to omit draft rates from a copy, preserving both inputs and results. The 36 API pricing tests, 12 Web hotel tests and both inventory checks passed. The mobile release is Web only.
 
+The integration with #2393 adds only its missing pricing workspace fingerprint, the inventory entry for hotelPairSources, the matching English labels and document formatting. The mobile release does not replace the independently released pricing files.
+
 ## ACCOUNTING-FIXTURE-ISOLATION / PC-D
 
 The toast acceptance runner submitted explicit Accounting commands. A period in the live ledger cannot isolate test data. Configurations (including detail types) apply to the book across years. Use the disposable PostgreSQL accounting test suites for synthetic writes. Live checks for this task are read-only.
