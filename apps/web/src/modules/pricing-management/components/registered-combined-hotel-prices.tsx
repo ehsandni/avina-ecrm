@@ -7,6 +7,7 @@ import {
   childSaleFromDouble,
   hotelStayPriceChildAges,
   hotelStayPriceKinds,
+  independentPairRates,
   registeredCombinedHotelDefinitions,
   type CombinedHotelPackageV1,
   type HotelStayPriceKind,
@@ -28,7 +29,93 @@ const compositionLabels: Record<HotelStayPriceKind, string> = {
   'CHD NB': 'کودک بدون تخت',
 };
 
-export function RegisteredCombinedHotelPrices({
+export function RegisteredCombinedHotelPrices(
+  props: Parameters<typeof PriceTable>[0],
+) {
+  const { batch, value, onChange, disabled } = props;
+  const source = batch.registeredHotelRates!;
+  const [left, setLeft] = useState(''),
+    [right, setRight] = useState('');
+  const [added, setAdded] = useState<string[]>([]);
+  if (!source.independent) return <PriceTable {...props} />;
+  const [first, second] = source.independent;
+  const pairs = new Set([...added, ...value.map((d) => d.id.slice(0, 40))]);
+  const lookup = (key: string) => {
+    const a = first.find((o) => o.key === key.slice(0, 20)),
+      b = second.find((o) => o.key === key.slice(20));
+    return a && b ? independentPairRates(a, b) : [];
+  };
+  const rates = [...pairs].flatMap(lookup);
+  const selected = lookup(left + right);
+  const picker = (
+    options: typeof first,
+    id: string,
+    set: (v: string) => void,
+  ) => (
+    <label className="grid gap-1">
+      {options[0]?.cityName} · {options[0]?.checkIn} تا {options[0]?.checkOut}
+      <NativeSearchSelect
+        value={id}
+        disabled={disabled}
+        onChange={(e) => set(e.target.value)}
+      >
+        <option value="">انتخاب هتل و اتاق</option>
+        {options.map((o) => (
+          <option key={o.key} value={o.key}>
+            {o.hotelName} · {o.roomTypeName} · {o.prices.DBL ?? o.prices.SNG}{' '}
+            {o.currencyCode}
+          </option>
+        ))}
+      </NativeSearchSelect>
+    </label>
+  );
+  return (
+    <>
+      <div className="grid gap-3 md:grid-cols-2">
+        {picker(first, left, setLeft)}
+        {picker(second, right, setRight)}
+      </div>
+      {left && right && !selected.length && (
+        <p>نرخ مشترک با ارز یکسان وجود ندارد.</p>
+      )}
+      <div className="flex flex-wrap gap-3">
+        {selected.map((r) => (
+          <span key={r.id}>
+            {compositionLabels[r.kind!]} {r.total} {r.currencyCode}
+          </span>
+        ))}
+      </div>
+      <Button
+        type="button"
+        disabled={
+          disabled ||
+          !selected.length ||
+          pairs.has(left + right) ||
+          rates.length + selected.length > 500
+        }
+        onClick={() => {
+          setAdded([...pairs, left + right]);
+          onChange([
+            ...value,
+            ...registeredCombinedHotelDefinitions({
+              ...batch,
+              registeredHotelRates: { ...source, rates: selected },
+            }),
+          ]);
+        }}
+      >
+        افزودن ترکیب هتل‌ها
+      </Button>
+      {rates.length > 0 && (
+        <PriceTable
+          {...props}
+          batch={{ ...batch, registeredHotelRates: { ...source, rates } }}
+        />
+      )}
+    </>
+  );
+}
+function PriceTable({
   batch,
   value,
   onChange,

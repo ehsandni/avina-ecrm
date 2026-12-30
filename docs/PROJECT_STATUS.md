@@ -426,3 +426,7 @@ Align pricing cards to the start of each row so fixed commission settings do not
 ## PC-A UNBRANDED-1230
 
 Daily published Antalya packages offer a fourth download, an agency-neutral PNG with carrier identity, local artwork, live sale rows and no commission. More than 30 rows download as a ZIP. Existing branded exports remain available. No database changes. Checked browser downloads at 390 and 1450 px and the API destination guard.
+
+## PC-A AUTO-KL-SG
+
+Single overnight KL to Singapore departures with 4+3 flexible person-stay rates support selecting room pairs when no registered combination matches. Recompute from both source rows, with existing draft and publication keys. Same currency only. Nine focused tests passed. No migration.
