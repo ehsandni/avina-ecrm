@@ -1,4 +1,10 @@
 {
+  "۷ شب اقامت · ۱ شب پرواز": "7 nights at the hotel · 1 night in flight",
+  "افزودن ترکیب هتل‌ها": "Add hotel combination",
+  "انتخاب هتل و اتاق": "Select a hotel and room",
+  "ترکیب خودکار نرخ هتل‌ها": "Automatically combine hotel rates",
+  "ثبت دریافت جدید برای قرارداد لغوشده مجاز نیست.": "A cancelled contract cannot accept a new receipt.",
+  "نرخ مشترک با ارز یکسان وجود ندارد.": "No matching rates in the same currency.",
   "نرخ جدید هتل‌ها ثبت شد. تغییرات را در بخش بستن پکیج بررسی کنید.": "New hotel rates saved. Review the changes in package pricing.",
   "نرخ خرید هتل به‌روز شد": "Hotel purchase rate updated",
   "هتل اضافه شده": "Hotel added",

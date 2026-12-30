@@ -14,6 +14,8 @@ import {
 } from './combined-hotel-rate-packs';
 
 export interface CombinedHotelPackageV1 {
+  /** Draft only, once on the first selected pair. Option key + kind index -> person sale. */
+  staySales?: Record<string, string>;
   id: string;
   hotelGroupId?: string;
   rooms: { rateId: string; roomCode: string }[];
@@ -152,6 +154,32 @@ function quoteRegisteredHotelRates(
   const sources = new Map<string, CombinedHotelPackageV1['rooms']>();
   if (source.independent) {
     const [first, second] = source.independent;
+    const overrides = input[0]?.staySales;
+    if (overrides !== undefined) {
+      const byKey = new Map([...first, ...second].map((o) => [o.key, o]));
+      if (
+        !overrides ||
+        typeof overrides !== 'object' ||
+        Array.isArray(overrides) ||
+        Object.entries(overrides).some(([id, amount]) => {
+          const option = byKey.get(id.slice(0, 20));
+          const kind = hotelStayPriceKinds[Number(id.slice(20))];
+          return (
+            !/^[a-f0-9]{20}[0-4]$/.test(id) ||
+            !option ||
+            !kind ||
+            option.prices[kind] === undefined ||
+            typeof amount !== 'string' ||
+            !(
+              option.currencyCode === 'IRR'
+                ? /^\d{1,15}$/
+                : /^\d{1,15}(?:\.\d{1,2})?$/
+            ).test(amount)
+          );
+        })
+      )
+        throw Error('قیمت فروش هتل‌های هر مقصد را بررسی کنید.');
+    }
     for (const id of new Set(input.map((item) => item?.id?.slice(0, 40)))) {
       const a = first.find((o) => o.key === id?.slice(0, 20)),
         b = second.find((o) => o.key === id?.slice(20));

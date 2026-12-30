@@ -348,7 +348,7 @@ it('keeps both independent lists through the sales filter and sums the selected 
   expect(grid.purchaseBatches).toHaveLength(1);
   const source = grid.purchaseBatches[0]!;
   const selectors = render(source).filter(
-    (n) => typeof n.props.onChange === 'function',
+    (n) => n.type !== PriceTable && typeof n.props.onChange === 'function',
   );
   expect(selectors).toHaveLength(2);
   [kl, sg].forEach((o, i) =>
@@ -367,4 +367,63 @@ it('keeps both independent lists through the sales filter and sums the selected 
   expect(add.props.disabled).toBe(false);
   (add.props.onClick as () => void)();
   expect(value).toHaveLength(1);
+
+  const editors = render(source).filter(
+    (n) => n.type === PriceTable && n.props.stay,
+  );
+  expect(editors).toHaveLength(2);
+  const edit = (index: number, key: string, amount: string) => {
+    const node = render(source).filter(
+      (n) => n.type === PriceTable && n.props.stay,
+    )[index]!;
+    const props = node.props as Parameters<typeof PriceTable>[0];
+    const rate = props.batch.registeredHotelRates!.rates[0]!;
+    expect(rate.hotelGroupId).toBe(key);
+    props.stay!.change({ [rate.id]: amount });
+  };
+  edit(0, kl.key, '160.50');
+  edit(1, sg.key, '450');
+  expect(value[0]?.sales?.[0]?.amount).toBe('610.50');
+  expect(kl.prices.DBL).toBe('132');
+  expect(sg.prices.DBL).toBe('425');
+  hooks.states = [];
+  expect(
+    render(source)
+      .filter((n) => n.type === PriceTable && n.props.stay)
+      .map((n) => (n.props as Parameters<typeof PriceTable>[0]).stay!.sales),
+  ).toEqual([value[0]?.staySales, value[0]?.staySales]);
+});
+
+it('adjusts just the searched hotel and selected kind without publishing any pair', () => {
+  const change = vi.fn();
+  const renderStay = () => {
+    hooks.index = 0;
+    return nodes(
+      PriceTable({
+        batch,
+        value: [],
+        disabled: false,
+        onChange: () => {
+          throw Error('unexpected selection');
+        },
+        stay: { sales: {}, change },
+      }),
+    );
+  };
+  const field = (label: string) =>
+    renderStay().find((n) => n.props['aria-label'] === label)!.props;
+  for (const [label, text] of [
+    ['جست‌وجوی هتل یا اتاق', 'first'],
+    ['انتخاب بر اساس ترکیب', 'DBL'],
+  ] as const) {
+    (field(label).onChange as (e: unknown) => void)({
+      target: { value: text },
+    });
+  }
+  (field('مقدار تغییر قیمت').onValueChange as (v: string) => void)('10');
+  (
+    renderStay().find((n) => n.props.children === 'اعمال روی ترکیب‌های منتخب')!
+      .props.onClick as () => void
+  )();
+  expect(change).toHaveBeenCalledWith({ firstDBL: '44.00' });
 });

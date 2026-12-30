@@ -4,6 +4,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { layoutRect, layoutViewport } from '@/lib/handset-viewport';
 import { FormField } from '@/components/ui/form-controls';
 import { resolveCalendarPopoverPosition } from '@/components/ui/date-picker.utils';
 import { cn } from '@/lib/utils';
@@ -137,9 +138,9 @@ export function CustomerDateField({
     function position() {
       if (!popover || !trigger) return;
       const placement = resolveCalendarPopoverPosition(
-        trigger.getBoundingClientRect(),
+        layoutRect(trigger.getBoundingClientRect()),
         { height: popover.scrollHeight, width: popover.offsetWidth },
-        { height: window.innerHeight, width: window.innerWidth },
+        layoutViewport(),
       );
       Object.assign(popover.style, {
         left: `${placement.left}px`,

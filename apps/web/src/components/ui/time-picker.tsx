@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { layoutRect } from '@/lib/handset-viewport';
 import { observeVisualViewport, visibleViewport } from './visible-viewport';
 import { Clock3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -135,7 +136,7 @@ export const TimePicker = React.forwardRef<
       if (!open || !element || !input.current || !element.showPopover) return;
       if (!element.matches(':popover-open')) element.showPopover();
       const position = () => {
-        const rect = input.current!.getBoundingClientRect();
+        const rect = layoutRect(input.current!.getBoundingClientRect());
         const view = visibleViewport();
         const width = Math.min(300, view.width - 24);
         const height = Math.min(330, view.height - 24);

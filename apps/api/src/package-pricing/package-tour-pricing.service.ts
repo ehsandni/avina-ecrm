@@ -1862,7 +1862,9 @@ export class PackageTourPricingService {
       try {
         combined = quoteCombinedHotels(
           grid,
-          draft.hotelCombinations as unknown as CombinedHotelPackageV1[],
+          (draft.hotelCombinations as unknown as CombinedHotelPackageV1[]).map(
+            ({ staySales: _draftOnly, ...definition }) => definition,
+          ),
         );
         if (!combined.length) throw Error('حداقل یک ترکیب کامل هتل لازم است.');
       } catch (e) {

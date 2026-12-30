@@ -1,6 +1,7 @@
 'use client';
 import { uiConfirm } from '@/i18n/dialogs';
 import { phoneMedia } from '@/lib/phone-media';
+import { layoutRect, layoutScale } from '@/lib/handset-viewport';
 
 import { NativeSearchSelect } from '@/components/ui/native-search-select';
 
@@ -618,11 +619,11 @@ export function OrganizationChart({
     const viewport = chartRef.current?.closest(`.${styles.orgViewport}`);
     if (!viewport) return;
     const center = () => {
-      if (!media.matches) return;
+      if (!media.matches && layoutScale() === 1) return;
       const root = nodeRefs.current.get(firstRootId);
       if (!root || viewport.scrollWidth <= viewport.clientWidth) return;
-      const area = viewport.getBoundingClientRect();
-      const node = root.getBoundingClientRect();
+      const area = layoutRect(viewport.getBoundingClientRect());
+      const node = layoutRect(root.getBoundingClientRect());
       viewport.scrollBy({
         left: node.left + node.width / 2 - area.left - area.width / 2,
         behavior: 'instant',
@@ -632,15 +633,17 @@ export function OrganizationChart({
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(center);
     const observe = () => {
       size?.disconnect();
-      if (!media.matches) return;
+      if (!media.matches && layoutScale() === 1) return;
       size?.observe(viewport);
       center();
     };
     observe();
     media.addEventListener('change', observe);
+    window.addEventListener('erp:scalechange', observe);
     return () => {
       size?.disconnect();
       media.removeEventListener('change', observe);
+      window.removeEventListener('erp:scalechange', observe);
     };
   }, [firstRootId, zoom]);
   const [preview, setPreview] = useState<
@@ -689,14 +692,14 @@ export function OrganizationChart({
   const updateEdges = useCallback(() => {
     const chart = chartRef.current;
     if (!chart) return;
-    const chartRect = chart.getBoundingClientRect();
+    const chartRect = layoutRect(chart.getBoundingClientRect());
     const nextEdges = getOrganizationRelationships(nodes).flatMap(
       (relationship) => {
         const parent = nodeRefs.current.get(relationship.parentId);
         const child = nodeRefs.current.get(relationship.childId);
         if (!parent || !child) return [];
-        const parentRect = parent.getBoundingClientRect();
-        const childRect = child.getBoundingClientRect();
+        const parentRect = layoutRect(parent.getBoundingClientRect());
+        const childRect = layoutRect(child.getBoundingClientRect());
         return [
           {
             id: relationship.id,
@@ -852,6 +855,7 @@ export function OrganizationChart({
                           ?.getBoundingClientRect();
                         const canvas =
                           chartRef.current?.getBoundingClientRect();
+                        const displayZoom = zoom * layoutScale();
                         drag.current = {
                           id: node.id,
                           pointer: event.pointerId,
@@ -863,14 +867,15 @@ export function OrganizationChart({
                             nodeRect && canvas
                               ? Math.max(
                                   -5000,
-                                  x - (nodeRect.left - canvas.left) / zoom,
+                                  x -
+                                    (nodeRect.left - canvas.left) / displayZoom,
                                 )
                               : -5000,
                           minY:
                             nodeRect && canvas
                               ? Math.max(
                                   -5000,
-                                  y - (nodeRect.top - canvas.top) / zoom,
+                                  y - (nodeRect.top - canvas.top) / displayZoom,
                                 )
                               : -5000,
                           next: { x, y },
@@ -885,6 +890,7 @@ export function OrganizationChart({
                           current.pointer !== event.pointerId
                         )
                           return;
+                        const displayZoom = zoom * layoutScale();
                         current.next = {
                           x: Math.max(
                             current.minX,
@@ -892,7 +898,8 @@ export function OrganizationChart({
                               5000,
                               Math.round(
                                 current.x +
-                                  (event.clientX - current.startX) / zoom,
+                                  (event.clientX - current.startX) /
+                                    displayZoom,
                               ),
                             ),
                           ),
@@ -902,7 +909,8 @@ export function OrganizationChart({
                               5000,
                               Math.round(
                                 current.y +
-                                  (event.clientY - current.startY) / zoom,
+                                  (event.clientY - current.startY) /
+                                    displayZoom,
                               ),
                             ),
                           ),
@@ -964,14 +972,16 @@ export function OrganizationChart({
                           rect && canvas
                             ? Math.max(
                                 -5000,
-                                (node.offsetX ?? 0) - (rect.left - canvas.left),
+                                (node.offsetX ?? 0) -
+                                  (rect.left - canvas.left) / layoutScale(),
                               )
                             : -5000;
                         const minY =
                           rect && canvas
                             ? Math.max(
                                 -5000,
-                                (node.offsetY ?? 0) - (rect.top - canvas.top),
+                                (node.offsetY ?? 0) -
+                                  (rect.top - canvas.top) / layoutScale(),
                               )
                             : -5000;
                         void commitPosition(node, {

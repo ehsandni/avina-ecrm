@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { salesFlightRangeReady } from '../model/sales-flight-range';
 import { Button } from '@/components/ui/button';
+import { layoutRect, layoutViewport } from '@/lib/handset-viewport';
 import {
   calendarMonthDays,
   calendarMonthLabel,
@@ -76,15 +77,16 @@ export function FlightDateRangeFilter({
   };
   const root = useRef<HTMLDivElement>(null);
 
+  const reposition = useCallback(() => {
+    if (!trigger.current) return;
+    const rect = layoutRect(trigger.current.getBoundingClientRect());
+    setPlacement(
+      flightCalendarPlacement(rect.top, rect.bottom, layoutViewport().height),
+    );
+  }, []);
+
   useEffect(() => {
     if (!open) return;
-    const reposition = () => {
-      const rect = trigger.current?.getBoundingClientRect();
-      if (rect)
-        setPlacement(
-          flightCalendarPlacement(rect.top, rect.bottom, window.innerHeight),
-        );
-    };
     window.addEventListener('resize', reposition);
     window.addEventListener('scroll', reposition, true);
     const pointer = (event: PointerEvent) => {
@@ -101,7 +103,7 @@ export function FlightDateRangeFilter({
       window.removeEventListener('resize', reposition);
       window.removeEventListener('scroll', reposition, true);
     };
-  }, [open]);
+  }, [open, reposition]);
   const format = (date: string) =>
     date
       ? new Intl.DateTimeFormat(system === 'persian' ? 'fa-IR' : 'en-GB', {
@@ -121,15 +123,7 @@ export function FlightDateRangeFilter({
           setDraft(value);
           setView('days');
           setAnchor(parseIsoDate(value.from) ?? new Date());
-          const rect = trigger.current?.getBoundingClientRect();
-          if (rect)
-            setPlacement(
-              flightCalendarPlacement(
-                rect.top,
-                rect.bottom,
-                window.innerHeight,
-              ),
-            );
+          reposition();
           setOpen((current) => !current);
         }}
       >

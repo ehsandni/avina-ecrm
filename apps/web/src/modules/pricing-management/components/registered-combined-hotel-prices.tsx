@@ -1,5 +1,12 @@
 'use client';
 
+import {
+  stayBatch,
+  pairSales,
+  saleOption,
+  updatePairSales,
+  type StaySales,
+} from '../model/stay-sales';
 import { wholePrice } from '../model/whole-price';
 import { useState } from 'react';
 import {
@@ -37,8 +44,39 @@ export function RegisteredCombinedHotelPrices(
   const [left, setLeft] = useState(''),
     [right, setRight] = useState('');
   const [added, setAdded] = useState<string[]>([]);
+  const [pending, setPending] = useState<StaySales>({});
+
   if (!source.independent) return <PriceTable {...props} />;
-  const [first, second] = source.independent;
+  const options = source.independent;
+  const [first, second] = options;
+  const sales = value.length ? (value[0]?.staySales ?? {}) : pending;
+  function changePairs(next: CombinedHotelPackageV1[]) {
+    setPending(sales);
+    const existing = new Set(value.map((row) => row.id));
+    const priced = updatePairSales(options, next, sales, new Set());
+    onChange(
+      priced.map((row) => {
+        if (existing.has(row.id)) return row;
+        const rate = pairSales(first, second, row.id, sales).find(
+          (r) => r.id === row.id,
+        );
+        if (!rate) return row;
+        return {
+          ...row,
+          sales: [{ amount: rate.total, currencyCode: rate.currencyCode }],
+        };
+      }),
+    );
+  }
+  function changeStay(changes: StaySales) {
+    const next = { ...sales, ...changes };
+    setPending(next);
+
+    if (value.length)
+      onChange(
+        updatePairSales(options, value, next, new Set(Object.keys(changes))),
+      );
+  }
   const pairs = new Set([...added, ...value.map((d) => d.id.slice(0, 40))]);
   const lookup = (key: string) => {
     const a = first.find((o) => o.key === key.slice(0, 20)),
@@ -46,7 +84,8 @@ export function RegisteredCombinedHotelPrices(
     return a && b ? independentPairRates(a, b) : [];
   };
   const rates = [...pairs].flatMap(lookup);
-  const selected = lookup(left + right);
+  const selected = pairSales(first, second, left + right, sales);
+  const purchase = lookup(left + right);
   const picker = (
     options: typeof first,
     id: string,
@@ -60,17 +99,53 @@ export function RegisteredCombinedHotelPrices(
         onChange={(e) => set(e.target.value)}
       >
         <option value="">انتخاب هتل و اتاق</option>
-        {options.map((o) => (
-          <option key={o.key} value={o.key}>
-            {o.hotelName} · {o.roomTypeName} · {o.prices.DBL ?? o.prices.SNG}{' '}
-            {o.currencyCode}
-          </option>
-        ))}
+        {options
+          .map((o) => saleOption(o, sales))
+          .map((o) => (
+            <option key={o.key} value={o.key}>
+              {o.hotelName} · {o.roomTypeName} · {o.prices.DBL ?? o.prices.SNG}{' '}
+              {o.currencyCode}
+            </option>
+          ))}
       </NativeSearchSelect>
     </label>
   );
   return (
     <>
+      <p className="text-sm text-muted-foreground">
+        برای هر مقصد، قیمت فروش هر نفر را برای کل اقامت تعیین کنید. تیک‌ها فقط
+        برای تغییر گروهی قیمت هستند. نرخ‌ها همراه پیش‌نویس ترکیب‌های منتخب ذخیره
+        می‌شوند.
+      </p>
+      {options.map((city, i) => (
+        <details
+          key={city[0]!.key}
+          open={i === 0}
+          className="rounded-xl border"
+        >
+          <summary className="cursor-pointer rounded-xl bg-muted/50 px-4 py-3 font-bold">
+            {city[0]!.cityName} · {city.length} گزینهٔ اتاق{' '}
+            <bdi dir="ltr" className="mx-3 text-xs font-normal">
+              {city[0]!.checkIn} — {city[0]!.checkOut}
+            </bdi>
+          </summary>
+          <div className="p-3">
+            <PriceTable
+              batch={stayBatch(batch, city)}
+              buyRates={props.buyRates ?? {}}
+              disabled={disabled}
+              value={[]}
+              onChange={onChange}
+              stay={{ sales, change: changeStay }}
+            />
+          </div>
+        </details>
+      ))}
+      <h3 className="border-t pt-4 font-bold">ترکیب خودکار نرخ هتل‌ها</h3>
+      <p className="text-sm text-muted-foreground">
+        جمع قیمت فروش دو هتل برای هر نفر نمایش داده می‌شود. فقط ترکیب‌های
+        افزوده‌شده و انتخاب‌شده در بنر و سایت نمایش داده می‌شوند.
+      </p>
       <div className="grid gap-3 md:grid-cols-2">
         {picker(first, left, setLeft)}
         {picker(second, right, setRight)}
@@ -80,8 +155,14 @@ export function RegisteredCombinedHotelPrices(
       )}
       <div className="flex flex-wrap gap-3">
         {selected.map((r) => (
-          <span key={r.id}>
-            {compositionLabels[r.kind!]} {r.total} {r.currencyCode}
+          <span
+            key={r.id}
+            className="grid min-w-32 gap-1 rounded-xl border bg-muted/30 p-3 font-bold"
+          >
+            <small className="font-normal text-muted-foreground">
+              خرید {purchase.find((p) => p.id === r.id)?.total} {r.currencyCode}
+            </small>
+            فروش · {compositionLabels[r.kind!]} {r.total} {r.currencyCode}
           </span>
         ))}
       </div>
@@ -95,11 +176,11 @@ export function RegisteredCombinedHotelPrices(
         }
         onClick={() => {
           setAdded([...pairs, left + right]);
-          onChange([
+          changePairs([
             ...value,
             ...registeredCombinedHotelDefinitions({
               ...batch,
-              registeredHotelRates: { ...source, rates: selected },
+              registeredHotelRates: { ...source, rates: purchase },
             }),
           ]);
         }}
@@ -109,6 +190,7 @@ export function RegisteredCombinedHotelPrices(
       {rates.length > 0 && (
         <PriceTable
           {...props}
+          onChange={changePairs}
           batch={{ ...batch, registeredHotelRates: { ...source, rates } }}
         />
       )}
@@ -121,13 +203,28 @@ export function PriceTable({
   onChange,
   disabled,
   buyRates = {},
+  stay,
 }: {
   batch: PackageTourHotelPurchaseBatchV1;
   value: CombinedHotelPackageV1[];
   onChange: (value: CombinedHotelPackageV1[]) => void;
   disabled: boolean;
   buyRates?: Readonly<Record<string, string>>;
+  stay?: {
+    sales: StaySales;
+    change: (changes: StaySales) => void;
+  };
 }) {
+  const [raw, setRaw] = useState<string | null>(null);
+  function editStay(id: string, code: string, amount: string) {
+    if (
+      !(code === 'IRR' ? /^\d{0,15}$/ : /^\d{0,15}(?:\.\d{0,2})?$/).test(amount)
+    )
+      return;
+    setRaw(amount);
+    const normalized = amount.replace(/^\./, '0.').replace(/\.$/, '');
+    if (normalized) stay!.change({ [id]: normalized });
+  }
   const [editingPrice, setEditingPrice] = useState('');
   const [direction, setDirection] = useState<'increase' | 'decrease'>(
     'increase',
@@ -141,12 +238,35 @@ export function PriceTable({
   const [currency, setCurrency] = useState(batch.currencyCode);
   const [error, setError] = useState('');
   const [unselected, setUnselected] = useState<CombinedHotelPackageV1[]>([]);
+  const [checked, setChecked] = useState<string[] | null>(null);
+  const [query, setQuery] = useState('');
   const rates = batch.registeredHotelRates!.rates;
+  const matches = (rate: (typeof rates)[number]) =>
+    !stay ||
+    rate.stays.some((o) =>
+      (o.hotelName + ' ' + o.roomTypeName)
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+    );
+  const visible = rates.filter(matches);
   const definitions = registeredCombinedHotelDefinitions(batch);
   const currencies = [...new Set(rates.map((rate) => rate.currencyCode))];
   const adjustmentCurrency = currencies.length === 1 ? currencies[0] : currency;
-  const selected = new Map(value.map((item) => [item.id, item]));
   const ratesById = new Map(rates.map((rate) => [rate.id, rate]));
+  const all = stay
+    ? definitions.map((d) => ({
+        ...d,
+        sales: [
+          {
+            currencyCode: ratesById.get(d.id)!.currencyCode,
+            amount: stay.sales[d.id] ?? ratesById.get(d.id)!.total,
+          },
+        ],
+      }))
+    : value;
+  const selected = new Map(all.map((item) => [item.id, item]));
+  const ticked = new Set(stay ? (checked ?? selected.keys()) : selected.keys());
+
   const rateGroups = new Map<string, typeof rates>();
   const availableKinds = hotelStayPriceKinds.filter((kind) =>
     rates.some((rate) => rate.kind === kind),
@@ -181,6 +301,11 @@ export function PriceTable({
   );
 
   function select(ids: Set<string>) {
+    if (stay) {
+      setChecked([...ids]);
+      setError('');
+      return;
+    }
     for (const rate of rates) {
       if (
         !ids.has(rate.id) ||
@@ -215,7 +340,7 @@ export function PriceTable({
   function toggleGroup(group: typeof rates, checked: boolean) {
     setComposition('');
     setShare('');
-    const ids = new Set(selected.keys());
+    const ids = new Set(ticked);
     for (const rate of group) {
       if (checked) ids.add(rate.id);
       else ids.delete(rate.id);
@@ -226,11 +351,11 @@ export function PriceTable({
   function toggle(rate: (typeof rates)[number], checked: boolean) {
     setComposition('');
     setShare('');
-    const ids = new Set(selected.keys());
+    const ids = new Set(ticked);
     if (checked) ids.add(rate.id);
     else {
       ids.delete(rate.id);
-      if (rate.kind === 'DBL') {
+      if (!stay && rate.kind === 'DBL') {
         for (const item of rateGroups.get(rate.hotelGroupId ?? rate.id) ?? [])
           if (item.kind !== 'SNG') ids.delete(item.id);
       }
@@ -244,9 +369,11 @@ export function PriceTable({
 
   function adjust() {
     try {
-      const next = value.map((definition) => {
+      const changes: StaySales = {};
+      const next = all.map((definition) => {
         const rate = ratesById.get(definition.id);
-        if (!rate || !eligible(rate)) return definition;
+        if (!rate || !matches(rate) || !ticked.has(rate.id) || !eligible(rate))
+          return definition;
         let sale = definition.sales?.[0]?.amount ?? rate.total;
         if (useShare) {
           const double = rateGroups
@@ -273,7 +400,7 @@ export function PriceTable({
             '0',
           );
         }
-        return {
+        const updated = {
           ...definition,
           sales: [
             {
@@ -291,9 +418,12 @@ export function PriceTable({
             },
           ],
         };
+        changes[rate.id] = updated.sales[0]!.amount;
+        return updated;
       });
       setError('');
-      onChange(next);
+      if (stay) stay.change(changes);
+      else onChange(next);
     } catch (reason) {
       setError(
         reason instanceof Error ? reason.message : 'قیمت فروش معتبر نیست.',
@@ -304,42 +434,58 @@ export function PriceTable({
   return (
     <fieldset className="grid min-w-0 gap-3" disabled={disabled}>
       <section className="grid gap-2 rounded-xl border bg-muted/20 p-3">
-        <h3 className="font-bold">ترکیب‌های هتل تور</h3>
+        {stay ? (
+          <Input
+            placeholder="جست‌وجوی هتل یا اتاق"
+            aria-label="جست‌وجوی هتل یا اتاق"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        ) : (
+          <h3 className="font-bold">ترکیب‌های هتل تور</h3>
+        )}
         <div className="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
-          {sortedGroups.map(({ key, group }) => {
-            const names = group[0]!.stays
-              .map((stay) => stay.hotelName)
-              .join(' + ');
-            const selectedCount = group.filter((rate) =>
-              selected.has(rate.id),
-            ).length;
-            const partial = selectedCount > 0 && selectedCount < group.length;
-            return (
-              <label
-                key={key}
-                className="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border bg-background p-3 text-sm"
-              >
-                <input
-                  type="checkbox"
-                  checked={selectedCount > 0}
-                  aria-checked={partial ? 'mixed' : selectedCount > 0}
-                  aria-label={names}
-                  ref={(input) => {
-                    if (input) input.indeterminate = partial;
-                  }}
-                  disabled={!currentVersion}
-                  onChange={(event) => toggleGroup(group, event.target.checked)}
-                />
-                <bdi className="min-w-0 flex-1 break-words">{names}</bdi>
-                <bdi
-                  dir="ltr"
-                  className="shrink-0 text-xs tabular-nums text-muted-foreground"
+          {sortedGroups
+            .filter(({ group }) => matches(group[0]!))
+            .map(({ key, group }) => {
+              const names = group[0]!.stays
+                .map((stay) => stay.hotelName)
+                .join(' + ');
+              const selectedCount = group.filter((rate) =>
+                ticked.has(rate.id),
+              ).length;
+              const partial = selectedCount > 0 && selectedCount < group.length;
+              return (
+                <label
+                  key={key}
+                  className="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border bg-background p-3 text-sm"
                 >
-                  {selectedCount}/{group.length}
-                </bdi>
-              </label>
-            );
-          })}
+                  <input
+                    type="checkbox"
+                    checked={selectedCount > 0}
+                    aria-checked={partial ? 'mixed' : selectedCount > 0}
+                    aria-label={names}
+                    ref={(input) => {
+                      if (input) input.indeterminate = partial;
+                    }}
+                    disabled={!currentVersion}
+                    onChange={(event) =>
+                      toggleGroup(group, event.target.checked)
+                    }
+                  />
+                  <bdi className="min-w-0 flex-1 break-words">
+                    {names}
+                    {stay && ' · ' + group[0]!.stays[0]!.roomTypeName}
+                  </bdi>
+                  <bdi
+                    dir="ltr"
+                    className="shrink-0 text-xs tabular-nums text-muted-foreground"
+                  >
+                    {selectedCount}/{group.length}
+                  </bdi>
+                </label>
+              );
+            })}
         </div>
       </section>
       <div className="flex flex-wrap items-center gap-2 rounded-xl border p-3">
@@ -349,7 +495,7 @@ export function PriceTable({
           onClick={() => {
             setComposition('');
             setShare('');
-            select(new Set(rates.map((rate) => rate.id)));
+            select(new Set(visible.map((rate) => rate.id)));
           }}
         >
           انتخاب همه
@@ -380,7 +526,7 @@ export function PriceTable({
               if (kind)
                 select(
                   new Set(
-                    rates
+                    visible
                       .filter((rate) => rate.kind === kind)
                       .map((rate) => rate.id),
                   ),
@@ -470,10 +616,10 @@ export function PriceTable({
           type="button"
           onClick={adjust}
           disabled={
-            !value.length ||
+            !ticked.size ||
             !currentVersion ||
             (!amount.trim() && !useShare) ||
-            !rates.some((rate) => selected.has(rate.id) && eligible(rate))
+            !visible.some((rate) => ticked.has(rate.id) && eligible(rate))
           }
         >
           اعمال روی ترکیب‌های منتخب
@@ -487,145 +633,166 @@ export function PriceTable({
         </p>
       )}
       {error && <p role="alert">{error}</p>}
-      {sortedGroups.map(({ key, group }) => {
-        const first = group[0]!;
-        const hotelNames = first.stays
-          .map((stay) => stay.hotelName)
-          .join(' + ');
-        return (
-          <div key={key} className="overflow-x-auto rounded-xl border">
-            <div className="grid gap-1 border-b bg-muted/80 px-3 py-2.5">
-              <h3 className="font-bold">
-                <bdi>{hotelNames}</bdi>
-              </h3>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                {first.stays.map((stay) => (
-                  <span key={stay.cityId}>
-                    <bdi>{stay.roomTypeName}</bdi> ·{' '}
-                    <bdi dir="ltr">
-                      {stay.checkIn} — {stay.checkOut}
-                    </bdi>
-                  </span>
-                ))}
-              </div>
-            </div>
-            <table className="w-full min-w-[36rem] text-sm">
-              <thead className="bg-muted/40 text-start">
-                <tr>
-                  <th scope="col" className="w-16 px-3 py-2 text-start">
-                    انتخاب
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-start">
-                    ترکیب اتاق
-                  </th>
-                  <th scope="col" className="w-1/4 px-3 py-2 text-start">
-                    {first.kind ? 'قیمت خرید هتل · هر نفر' : 'خرید'}
-                  </th>
-                  <th scope="col" className="w-1/4 px-3 py-2 text-start">
-                    {first.kind ? 'قیمت فروش · هر نفر' : 'فروش مشترک'}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {group.map((rate) => {
-                  const definition = selected.get(rate.id);
-                  const sale =
-                    definition?.sales?.[0]?.amount ??
-                    unselected.find(
-                      (item) =>
-                        item.id === rate.id &&
-                        item.registeredRate?.version ===
-                          batch.registeredHotelRates!.version,
-                    )?.sales?.[0]?.amount ??
-                    rate.total;
-                  const title = rate.kind
-                    ? compositionLabels[rate.kind]
-                    : 'جمع این ترکیب';
-                  const label = hotelNames + ' · ' + title;
-                  return (
-                    <tr key={rate.id} className="border-t hover:bg-muted/30">
-                      <td className="px-3 py-2">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(definition)}
-                          aria-label={label}
-                          disabled={!currentVersion}
-                          onChange={(event) =>
-                            toggle(rate, event.target.checked)
-                          }
-                        />
-                      </td>
-                      <th
-                        scope="row"
-                        className="px-3 py-2 text-start font-medium"
-                      >
-                        {title}
-                        {rate.kind &&
-                          hotelStayPriceChildAges(rate.kind).map(
-                            ({ min, maxExclusive }) => (
-                              <span
-                                key={min}
-                                className="text-xs text-muted-foreground"
-                              >
-                                {' '}
-                                · {min} تا کمتر از {maxExclusive}
-                              </span>
-                            ),
-                          )}
+      <div
+        className={
+          stay ? 'grid max-h-[34rem] gap-3 overflow-y-auto' : 'grid gap-3'
+        }
+      >
+        {sortedGroups
+          .filter(({ group }) => matches(group[0]!))
+          .map(({ key, group }) => {
+            const first = group[0]!;
+            const hotelNames = first.stays
+              .map((stay) => stay.hotelName)
+              .join(' + ');
+            return (
+              <div key={key} className="overflow-x-auto rounded-xl border">
+                <div className="grid gap-1 border-b bg-muted/80 px-3 py-2.5">
+                  <h3 className="font-bold">
+                    <bdi>{hotelNames}</bdi>
+                  </h3>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                    {first.stays.map((stay) => (
+                      <span key={stay.cityId}>
+                        <bdi>{stay.roomTypeName}</bdi> ·{' '}
+                        <bdi dir="ltr">
+                          {stay.checkIn} — {stay.checkOut}
+                        </bdi>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <table className="w-full min-w-[36rem] text-sm">
+                  <thead className="bg-muted/40 text-start">
+                    <tr>
+                      <th scope="col" className="w-16 px-3 py-2 text-start">
+                        انتخاب
                       </th>
-                      <td className="whitespace-nowrap px-3 py-2">
-                        <div className="flex items-center">
-                          <bdi dir="ltr" className="shrink-0">
-                            {currencySymbol(rate.currencyCode)}{' '}
-                            {wholePrice(rate.total)}
-                          </bdi>
-                          <HotelPriceDifference
-                            purchase={rate.total}
-                            sale={sale}
-                            currency={rate.currencyCode}
-                          />
-                        </div>
-                      </td>
-                      <td className="min-w-40 px-3 py-2">
-                        <div className="flex items-center gap-2">
-                          <MoneyInput
-                            aria-label={'فروش ' + label}
-                            maxWholeDigits={15}
-                            onFocus={() => setEditingPrice(rate.id)}
-                            onBlur={() => setEditingPrice('')}
-                            value={
-                              editingPrice === rate.id ? sale : wholePrice(sale)
-                            }
-                            disabled={!definition || !currentVersion}
-                            onValueChange={(sale) =>
-                              onChange(
-                                value.map((item) =>
-                                  item.id === rate.id
-                                    ? {
-                                        ...item,
-                                        sales: [
-                                          {
-                                            currencyCode: rate.currencyCode,
-                                            amount: sale,
-                                          },
-                                        ],
-                                      }
-                                    : item,
-                                ),
-                              )
-                            }
-                          />
-                          <bdi>{currencySymbol(rate.currencyCode)}</bdi>
-                        </div>
-                      </td>
+                      <th scope="col" className="px-3 py-2 text-start">
+                        ترکیب اتاق
+                      </th>
+                      <th scope="col" className="w-1/4 px-3 py-2 text-start">
+                        {first.kind ? 'قیمت خرید هتل · هر نفر' : 'خرید'}
+                      </th>
+                      <th scope="col" className="w-1/4 px-3 py-2 text-start">
+                        {first.kind ? 'قیمت فروش · هر نفر' : 'فروش مشترک'}
+                      </th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        );
-      })}
+                  </thead>
+                  <tbody>
+                    {group.map((rate) => {
+                      const definition = selected.get(rate.id);
+                      const sale =
+                        definition?.sales?.[0]?.amount ??
+                        unselected.find(
+                          (item) =>
+                            item.id === rate.id &&
+                            item.registeredRate?.version ===
+                              batch.registeredHotelRates!.version,
+                        )?.sales?.[0]?.amount ??
+                        rate.total;
+                      const title = rate.kind
+                        ? compositionLabels[rate.kind]
+                        : 'جمع این ترکیب';
+                      const label = hotelNames + ' · ' + title;
+                      return (
+                        <tr
+                          key={rate.id}
+                          className="border-t hover:bg-muted/30"
+                        >
+                          <td className="px-3 py-2">
+                            <input
+                              type="checkbox"
+                              checked={ticked.has(rate.id)}
+                              aria-label={label}
+                              disabled={!currentVersion}
+                              onChange={(event) =>
+                                toggle(rate, event.target.checked)
+                              }
+                            />
+                          </td>
+                          <th
+                            scope="row"
+                            className="px-3 py-2 text-start font-medium"
+                          >
+                            {title}
+                            {rate.kind &&
+                              hotelStayPriceChildAges(rate.kind).map(
+                                ({ min, maxExclusive }) => (
+                                  <span
+                                    key={min}
+                                    className="text-xs text-muted-foreground"
+                                  >
+                                    {' '}
+                                    · {min} تا کمتر از {maxExclusive}
+                                  </span>
+                                ),
+                              )}
+                          </th>
+                          <td className="whitespace-nowrap px-3 py-2">
+                            <div className="flex items-center">
+                              <bdi dir="ltr" className="shrink-0">
+                                {currencySymbol(rate.currencyCode)}{' '}
+                                {stay ? rate.total : wholePrice(rate.total)}
+                              </bdi>
+                              <HotelPriceDifference
+                                purchase={rate.total}
+                                sale={sale}
+                                currency={rate.currencyCode}
+                              />
+                            </div>
+                          </td>
+                          <td className="min-w-40 px-3 py-2">
+                            <div className="flex items-center gap-2">
+                              <MoneyInput
+                                aria-label={'فروش ' + label}
+                                maxWholeDigits={15}
+                                onFocus={() => setEditingPrice(rate.id)}
+                                onBlur={() => {
+                                  setEditingPrice('');
+                                  setRaw(null);
+                                }}
+                                value={
+                                  editingPrice === rate.id
+                                    ? (raw ?? sale)
+                                    : stay
+                                      ? sale
+                                      : wholePrice(sale)
+                                }
+                                disabled={!definition || !currentVersion}
+                                onValueChange={(sale) =>
+                                  stay
+                                    ? editStay(rate.id, rate.currencyCode, sale)
+                                    : onChange(
+                                        value.map((item) =>
+                                          item.id === rate.id
+                                            ? {
+                                                ...item,
+                                                sales: [
+                                                  {
+                                                    currencyCode:
+                                                      rate.currencyCode,
+                                                    amount: sale,
+                                                  },
+                                                ],
+                                              }
+                                            : item,
+                                        ),
+                                      )
+                                }
+                              />
+                              <bdi>{currencySymbol(rate.currencyCode)}</bdi>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            );
+          })}
+      </div>
     </fieldset>
   );
 }

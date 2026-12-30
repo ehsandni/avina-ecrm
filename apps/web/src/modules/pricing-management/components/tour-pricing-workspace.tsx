@@ -1439,7 +1439,7 @@ export function TourPricingWorkspace() {
               <Hotel className="size-5 text-primary" />
               <h2 className="text-lg font-black">
                 {batch?.registeredHotelRates?.independent
-                  ? 'ترکیب خودکار نرخ هتل‌ها'
+                  ? 'قیمت فروش هتل‌ها به تفکیک مقصد'
                   : 'قیمت فروش ترکیب‌های ثبت‌شده در رزرو'}
               </h2>
             </div>
@@ -1464,7 +1464,7 @@ export function TourPricingWorkspace() {
             )}
             {batch?.registeredHotelRates && (
               <RegisteredCombinedHotelPrices
-                key={batch.id}
+                key={grid.tour.id + batch.id}
                 batch={batch}
                 buyRates={purchaseSortRates}
                 value={hotelCombinations}

@@ -1,3 +1,11 @@
+@media screen {
+  :root[data-erp-scale] {
+    zoom: var(--erp-layout-scale);
+    /* A scale change must immediately match the new responsive breakpoints. */
+    transition-property: none;
+  }
+}
+
 /* The ERP shell switches at lg. This narrower layer is for handsets,
    including short landscape touch screens. Keep print and desktop out. */
 @media screen and (width < 48rem),
@@ -13,6 +21,13 @@
       var(--muted-foreground)
     );
     --phone-line: color-mix(in srgb, var(--foreground) 40%, var(--input));
+  }
+
+  @media (pointer: coarse) {
+    :root {
+      --phone-target: 3rem;
+      --phone-label: 0.875rem;
+    }
   }
 
   /* Keep the company, notifications and account on a single row. The year
@@ -796,11 +811,23 @@
     font-size: var(--phone-label);
     gap: 0.375rem;
   }
-  #main-content
-    [data-erp-currency-form]
-    :is(input:not([type='checkbox'], [type='hidden']), select) {
-    min-block-size: var(--phone-target) !important;
-    font-size: max(1rem, 16px) !important;
+  /* Match the layer of the compact utilities. Important declarations in a
+     cascade layer outrank even important declarations outside that layer. */
+  @layer utilities {
+    #main-content
+      [data-erp-currency-form]
+      :is(input:not([type='checkbox'], [type='hidden']), select) {
+      min-block-size: var(--phone-target) !important;
+      font-size: max(1rem, 16px) !important;
+    }
+
+    @media (pointer: coarse) {
+      :is(#main-content, [data-erp-dialog], [data-erp-drawer])
+        [data-erp-date]:not([data-voucher] *, [data-reservation-form-page] *) {
+        min-block-size: var(--phone-target) !important;
+        font-size: max(1rem, 16px) !important;
+      }
+    }
   }
 
   /* Keep the main search and the active branch visible when the optional
