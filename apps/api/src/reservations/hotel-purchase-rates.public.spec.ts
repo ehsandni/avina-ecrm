@@ -382,6 +382,7 @@ it('compares only the preceding revision for the same hotel and broker in pricin
       version: 2,
       rows: [
         { ...row, base: 100 },
+        { ...row, hotelId: 'removed', hotelName: 'Old Hotel' },
         unchanged,
         { ...coefficient, factors: { single: '1.2' } },
       ],
@@ -424,4 +425,8 @@ it('compares only the preceding revision for the same hotel and broker in pricin
     '120',
   ]);
   expect(active?.rows[4]?.previousPurchase?.factors.single).toBe('1.2');
+  expect(active?.hotelChanges).toEqual([
+    { hotelId: 'new', hotelName: undefined, kind: 'ADDED' },
+    { hotelId: 'removed', hotelName: 'Old Hotel', kind: 'REMOVED' },
+  ]);
 });

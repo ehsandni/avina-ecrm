@@ -629,3 +629,24 @@ it('filters hotels without changing selection and limits bulk changes to matches
   ).toBe(true);
   expect(selectedRoomKeys).toHaveLength(2);
 });
+
+it('shows added and removed hotels even when they have no selected sales card', () => {
+  hooks.index = 0;
+  const html = renderToStaticMarkup(
+    <PackageCompositionSales
+      rows={[]}
+      hotelChanges={[
+        { hotelId: 'new', hotelName: 'New Hotel', kind: 'ADDED' },
+        { hotelId: 'old', hotelName: 'Old Hotel', kind: 'REMOVED' },
+      ]}
+      selectedRoomKeys={[]}
+      overrides={[]}
+      onSelect={vi.fn()}
+      onChange={vi.fn()}
+    />,
+  );
+  expect(html).toContain('New Hotel');
+  expect(html).toContain('هتل اضافه شده');
+  expect(html).toContain('Old Hotel');
+  expect(html).toContain('هتل حذف شده');
+});

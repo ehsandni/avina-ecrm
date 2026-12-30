@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Prisma } from '@nora/database';
 import { DatabaseService } from '../database/database.service';
+import { canViewRoute } from '@nora/contracts';
 import { authenticatedPermissionCodes } from './authenticated-permissions';
 
 /** Public IAM projection for branch-scoped Reservations notifications and audit names. */
@@ -9,7 +10,11 @@ export class IamReservationsDirectory {
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
   ) {}
-  async recipients(branchId: string, tx: Prisma.TransactionClient) {
+  async recipients(
+    branchId: string,
+    tx: Prisma.TransactionClient,
+    route?: string,
+  ) {
     const users = await tx.user.findMany({
       where: {
         status: 'ACTIVE',
@@ -35,7 +40,11 @@ export class IamReservationsDirectory {
     });
     return users
       .filter((user) =>
-        authenticatedPermissionCodes(user.roles).includes('reservations.read'),
+        route
+          ? canViewRoute(authenticatedPermissionCodes(user.roles), route)
+          : authenticatedPermissionCodes(user.roles).includes(
+              'reservations.read',
+            ),
       )
       .map((user) => user.id);
   }

@@ -21,7 +21,13 @@ export function packageTourSelectionBatch(
       .filter((b) => b.branchId === anchor.branchId && !b.flexibleNights)
       .flatMap((b) => b.rows.map((row) => [row.id, row] as const)),
   );
-  return { ...anchor, rows: [...rows.values()] };
+  return {
+    ...anchor,
+    rows: [...rows.values()],
+    hotelChanges: grid.purchaseBatches
+      .filter((b) => b.branchId === anchor.branchId && !b.flexibleNights)
+      .flatMap((b) => b.hotelChanges ?? []),
+  };
 }
 
 export function packageHotelStay(grid: PackageTourCostGridV1, batchId: string) {

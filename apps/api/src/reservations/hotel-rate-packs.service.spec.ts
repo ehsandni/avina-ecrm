@@ -118,6 +118,8 @@ describe('versioned Reservations hotel rate packs', () => {
       reservationHotelRateBatch: { create: createBatch },
       auditEvent: { create: vi.fn() },
     };
+    const recipients = vi.fn().mockResolvedValue(['pricing-user']);
+    const notify = vi.fn();
     const service = new HotelRatePacksService(
       {
         client: {
@@ -142,8 +144,25 @@ describe('versioned Reservations hotel rate packs', () => {
           endsOn: data.checkOut,
         }),
       } as unknown as TourPublicService,
+      { recipients } as never,
+      { createWithinTransaction: notify } as never,
     );
     await service.create(data, randomUUID(), actor(data.branchId));
+    expect(recipients).toHaveBeenCalledWith(
+      data.branchId,
+      tx,
+      '/sales/pricing/management',
+    );
+    expect(notify).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        recipientUserIds: ['pricing-user'],
+        eventType: 'reservations.hotel-rates.updated',
+        entityId: createBatch.mock.results[0]!.value
+          ? (await createBatch.mock.results[0]!.value).id
+          : '',
+      }),
+    );
     expect(createPack.mock.calls[0]![0].data.tourDepartureId).toBe(
       data.tourDepartureId,
     );

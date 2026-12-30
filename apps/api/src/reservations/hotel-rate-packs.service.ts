@@ -1,3 +1,5 @@
+import { IamReservationsDirectory } from '../iam/iam-reservations-directory';
+import { NotificationsService } from '../notifications/notifications.service';
 import { assertRateEditable } from './hotel-rate-lock';
 import { createHash, randomUUID } from 'node:crypto';
 import {
@@ -9,6 +11,7 @@ import {
   ConflictException,
   ForbiddenException,
   Inject,
+  Optional,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -89,6 +92,12 @@ export class HotelRatePacksService {
     @Inject(MasterTravelDirectory)
     private readonly directory: MasterTravelDirectory,
     @Inject(TourPublicService) private readonly tours?: TourPublicService,
+    @Optional()
+    @Inject(IamReservationsDirectory)
+    private readonly rateRecipients?: IamReservationsDirectory,
+    @Optional()
+    @Inject(NotificationsService)
+    private readonly rateNotifications?: NotificationsService,
   ) {}
 
   require(actor: AuthenticatedActor, write = false) {
@@ -503,6 +512,24 @@ export class HotelRatePacksService {
         },
       },
     });
+    if (this.rateRecipients && this.rateNotifications) {
+      await this.rateNotifications.createWithinTransaction(tx, {
+        recipientUserIds: await this.rateRecipients.recipients(
+          input.branchId,
+          tx,
+          '/sales/pricing/management',
+        ),
+        actorUserId: actor.userId,
+        sourceModule: 'reservations',
+        eventType: 'reservations.hotel-rates.updated',
+        title: 'نرخ خرید هتل به‌روز شد',
+        message:
+          'نرخ جدید هتل‌ها ثبت شد. تغییرات را در بخش بستن پکیج بررسی کنید.',
+        entityType: 'ReservationHotelRatePack',
+        entityId: batch.id,
+        href: '/sales/pricing/management',
+      });
+    }
     return { id, version, batchId: batch.id, idempotentReplay: false };
   }
 

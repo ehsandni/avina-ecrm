@@ -59,9 +59,9 @@ it('adds a typed price with independent currency, edits a default label and remo
     (node) => node['aria-label'] === 'نوع فیلد قیمت 1',
   )!;
   expect(select.value).toBe('adultFlight');
-  for (let i = 0; i < 6; i++) {
-    const remove = render().find((node) =>
-      String(node['aria-label']).startsWith('حذف فیلد'),
+  for (const field of tourPriceFields()) {
+    const remove = render().find(
+      (node) => node['aria-label'] === 'حذف فیلد ' + field.title,
     )!;
     (remove.onClick as () => void)();
   }
@@ -136,3 +136,17 @@ it.each([{ currenciesLoading: true, currencies }, { currencies: [] }])(
     expect(currency.disabled).toBe(true);
   },
 );
+
+it('groups the infant price with fares before the independent commission panel', () => {
+  const rows = tourPriceFields();
+  const infant = rows.find((r) => r.kind === 'infantFlight')!;
+  const commission = rows.find((r) => r.kind === 'commission')!;
+  const html = renderToStaticMarkup(
+    <TourPriceFields value={[commission, infant]} onChange={vi.fn()} />,
+  );
+  expect(html).toContain('مبلغ فروش');
+  expect(html).toContain('کمیسیون فروش');
+  expect(html.split('<section')[0]).toContain('مبلغ ' + infant.title);
+  expect(html.split('<section')[1]).toContain('نوع کمیسیون');
+  expect(html).toContain('lg:grid-cols-4');
+});
