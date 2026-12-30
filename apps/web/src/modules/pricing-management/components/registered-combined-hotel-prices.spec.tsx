@@ -427,3 +427,44 @@ it('adjusts just the searched hotel and selected kind without publishing any pai
   )();
   expect(change).toHaveBeenCalledWith({ firstDBL: '44.00' });
 });
+
+it('keeps one row per room with five aligned prices and marks missing rates separately from zero', () => {
+  const change = vi.fn();
+  const source = {
+    ...batch,
+    registeredHotelRates: {
+      ...batch.registeredHotelRates!,
+      rates: batch.registeredHotelRates!.rates.map((r, i) =>
+        i === 0 ? { ...r, total: '0' } : r,
+      ),
+    },
+  };
+  const tree = nodes(
+    PriceTable({
+      batch: source,
+      value: [],
+      disabled: false,
+      onChange: vi.fn(),
+      stay: { sales: { firstSNG: '55' }, change },
+    }),
+  );
+  const rows = nodes(tree.find((n) => n.type === 'tbody')!).filter(
+    (n) => n.type === 'tr',
+  );
+  expect(rows).toHaveLength(2);
+  for (const row of rows)
+    expect(nodes(row).filter((n) => n.type === 'td')).toHaveLength(5);
+  const fields = nodes(rows[0]!).filter((n) => n.props.maxWholeDigits === 15);
+  expect(fields.map((n) => n.props.value)).toEqual([
+    '0',
+    '55',
+    '40.00',
+    '40.00',
+    '40.00',
+  ]);
+  expect(
+    nodes(rows[1]!).filter((n) => n.props.children === 'بدون نرخ'),
+  ).toHaveLength(3);
+  (fields[0]!.props.onValueChange as (v: string) => void)('60.50');
+  expect(change).toHaveBeenCalledWith({ firstDBL: '60.50' });
+});
