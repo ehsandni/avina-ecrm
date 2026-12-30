@@ -80,17 +80,21 @@ function nodes(tree: ReactNode): ReactElement<Record<string, unknown>>[] {
 
 function render(source = batch, buyRates: Record<string, string> = {}) {
   hooks.index = 0;
-  return nodes(
-    RegisteredCombinedHotelPrices({
-      batch: source,
-      buyRates,
-      value,
-      disabled: false,
-      onChange: (next) => {
-        value = next;
-      },
-    }),
-  );
+  const table = RegisteredCombinedHotelPrices({
+    batch: source,
+    buyRates,
+    value,
+    disabled: false,
+    onChange: (next) => {
+      value = next;
+    },
+  });
+  // Registered rates now pass through a child component. Exercise its real
+  // callbacks inside the same mocked hook sequence as the parent.
+  const renderTable = table.type as (
+    props: Parameters<typeof RegisteredCombinedHotelPrices>[0],
+  ) => ReactNode;
+  return nodes(renderTable(table.props));
 }
 
 function change(label: string, value: string) {

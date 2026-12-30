@@ -12,6 +12,8 @@ Completed and released the shared PC-B/PC-D accounting detail code suggestion, e
 
 ## ERP-HANDSET-VIEWPORT-1230 / PC-C — READY FOR REVIEW
 
+PR #2383 verification follow-up reserved and released on the same branch. Restored six missing Web English entries in `apps/web/src/i18n/en-catalog.json` and updated the shallow render helper in `registered-combined-hotel-prices.spec.tsx` after #2381 and #2382. All nine affected tests passed. No pricing, accounting or API behavior changes. The phone deployment excludes this test and catalog synchronization.
+
 Corrected the shared Web layout for phones reporting a wide viewport on `codex/pc-c-erp-handset-viewport-1230`. Scope includes sign-in, responsive styles, touch coordinates, popovers, keyboard handling and regression tests. No migration, dependency, API or business rule change.
 
 Regenerated the four reviewed fingerprints in `docs/assistant/workflow-coverage.jsonl` for PR #2383. All workflow definitions are unchanged. Inventory checks passed and the shared file is released.

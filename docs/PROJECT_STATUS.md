@@ -26,6 +26,8 @@ On a 393px phone emulating a 980px layout, login fields previously appeared abou
 
 Regression checks cover ordinary displays, virtual widths, rotation, pinch zoom and CSS units. Local verification uses sample records and a browser with separate screen and layout widths. Check control sizes and touch placement as well as horizontal overflow. No API or schema changes.
 
+The compact currency and date controls use the phone minimum in the same CSS layer as their desktop utilities. The check on a 393px screen measured 48px controls and 16px text. PR #2383 also restores six missing translations and renders the extracted table in the combined-hotel test helper to get the integration checks back in sync with #2381 and #2382. Production rollout is limited to the handset UI files.
+
 ## DETAIL-CODE-TAB-1229 / PC-D
 
 The Accounting detail editor now includes personnel title codes in the first available staff code. A single forward Tab accepts the displayed suggestion in an empty editable code field and advances focus. Manual input and saved codes are preserved. Verified 17 API and 32 Web tests, type checks, both builds and a Chrome exercise against isolated PostgreSQL with synthetic data. Deploy API and Web together. No migration or production data changes.
