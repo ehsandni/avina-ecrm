@@ -312,7 +312,7 @@ export function canWithdrawRequest(
 ) {
   return (
     row.createdByUserId === userId &&
-    row.status === 'NEW' &&
+    ['NEW', 'IN_PROGRESS'].includes(row.status) &&
     !row.resolutionOutcome &&
     [
       'WORKBENCH_INTERNAL',
@@ -344,7 +344,7 @@ export async function cancelPolicy(
   if (
     (!parsePlan(row.timeline) && !canWithdrawRequest(row, actor.userId)) ||
     row.version !== version ||
-    !['NEW', 'RESOLVED'].includes(row.status) ||
+    !['NEW', 'IN_PROGRESS', 'RESOLVED'].includes(row.status) ||
     row.timeline.some((e) => e.type === 'MISSION_FINANCE_SUBMITTED')
   )
     throw new ConflictException('لغو درخواست در این وضعیت امکان‌پذیر نیست.');

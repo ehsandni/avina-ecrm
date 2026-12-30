@@ -558,9 +558,17 @@ export class CustomerAffairsController {
   workbenchRequests(
     @Req() req: AuthenticatedRequest,
     @Query('removed') removed?: string,
+    @Query('createdFrom') createdFrom?: string,
+    @Query('createdBefore') createdBefore?: string,
   ) {
-    return removed === 'mine'
-      ? this.service.workbenchRequests(req.actor, { removed: true })
+    const own = removed === 'mine' ? { removed: true } : undefined;
+    if (createdFrom || createdBefore)
+      return this.service.workbenchRequests(req.actor, own, {
+        ...(createdFrom ? { createdFrom } : {}),
+        ...(createdBefore ? { createdBefore } : {}),
+      });
+    return own
+      ? this.service.workbenchRequests(req.actor, own)
       : this.service.workbenchRequests(req.actor);
   }
   @Get('workbench/requests/mine')

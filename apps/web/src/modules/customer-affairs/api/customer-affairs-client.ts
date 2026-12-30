@@ -187,11 +187,35 @@ export const customerAffairsApi = {
       `/workbench/requests/${encodeURIComponent(id)}`,
       { method: 'DELETE', ...(feedback === 'defer' && formFeedback) },
     ),
-  workbenchRequests: (signal?: AbortSignal, removed = false) =>
-    request<{ data: WorkbenchRequestItemV1[] }>(
-      removed ? '/workbench/requests?removed=mine' : '/workbench/requests',
+  workbenchRequests: (
+    signal?: AbortSignal,
+    removed = false,
+    dates: Pick<AffairsListOptions, 'createdFrom' | 'createdTo'> = {},
+  ) => {
+    const params = new URLSearchParams();
+    if (removed) params.set('removed', 'mine');
+    const boundary = (value: string, nextDay = false) => {
+      const civil = new Date(value + 'T00:00:00Z');
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+        !Number.isFinite(+civil) ||
+        civil.toISOString().slice(0, 10) !== value
+      )
+        throw new Error('تاریخ فیلتر معتبر نیست.');
+      const date = new Date(value + 'T00:00:00+03:30');
+      if (nextDay) date.setUTCDate(date.getUTCDate() + 1);
+      return date.toISOString();
+    };
+    if (dates.createdFrom)
+      params.set('createdFrom', boundary(dates.createdFrom));
+    if (dates.createdTo)
+      params.set('createdBefore', boundary(dates.createdTo, true));
+    const query = params.toString();
+    return request<{ data: WorkbenchRequestItemV1[] }>(
+      '/workbench/requests' + (query ? '?' + query : ''),
       signal ? { signal, cache: 'no-store' } : undefined,
-    ),
+    );
+  },
   countOwnWorkbenchRequests: (from: string, to: string, signal: AbortSignal) =>
     request<{ total: number }>(
       `/workbench/requests/own-count?${new URLSearchParams({ from, to })}`,

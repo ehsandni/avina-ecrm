@@ -1,3 +1,16 @@
+## WORKBENCH-REQUEST-DATES-1230 — local review
+
+PC-C added shared from/to calendars to the request toolbar on localhost3121. Registration dates are converted to inclusive Tehran-day UTC boundaries and applied by the Customer Affairs repository before native request limits, including finance-priority queries. Search, status, ownership mode and archive behavior are retained. The selected status remains active even when the new date range has no matching records. Unknown legacy registration dates are excluded only while date filtering is active. Producer and Web consumer ship together; old calls and response shapes remain compatible. Local verification and final check results are recorded in [task notes](tasks/WORKBENCH-REQUEST-DATES-1230.md). 31 focused tests, API/Web lint and type checks, the API build and isolated Web production build passed. Desktop, 390px and keyboard browser checks passed without errors. No migration or dependency changes; no push or production changes.
+
+## WORKBENCH-REQUEST-ACTIONS-1230 — local review
+
+PC-C updated the accepted localhost3121 preview on codex/pc-c-workbench-request-actions-1230. Delete is rendered only for APPROVED, REJECTED and CANCELLED requests. Eligible pending requests show a labeled amber CircleX cancellation action in the former delete position, using the existing confirmation flow. Owner cancellation now also supports IN_PROGRESS while preserving permission, version, applied-HR and finance safeguards. 67 focused tests, API/Web lint and type checking passed. Browser checks cover 16 distinct cards in seven states, actual NEW and IN_PROGRESS cancellation, desktop placement, 390px reflow and 8.79:1 text contrast. The isolated production build passed; verification is recorded in the [task notes](tasks/WORKBENCH-REQUEST-ACTIONS-1230.md). No migration, dependency or shared API shape change. No push or deployment; awaiting local design review.
+
+## WORKBENCH-DEMO-1230 — local review preview
+
+PC-C prepared an isolated owner-requested preview from develop `308d3f4b1ceb6395eee4b3ffc9cd2ba9f601e991` at http://localhost:3121/workbench. The application components are unchanged. Synthetic local data covers all seven Workbench tabs, seven request statuses, incoming/outgoing requests and revision notes, calendar states, private/group messaging, account profile, HR/Sales performance and current published-package response/export contracts. API4213, PostgreSQL58435 and Redis58436 are loopback-only. Existing previews and production are unchanged. See [preview notes](tasks/WORKBENCH-DEMO-1230.md).
+
+
 ## ERP mobile layouts / PC-C 1229 — Ready for review
 
 Handset layouts cover screens below 48rem and short touch landscape displays below 64rem. Shared inputs, date and time pickers, dialogs, actions and navigation now adapt to available space. HR and customer lists expose labeled records. Search remains visible while supplementary filters can collapse. Accounting, dashboard and document navigation start compact. Table scrolling, existing record actions, print views and desktop layouts are preserved.

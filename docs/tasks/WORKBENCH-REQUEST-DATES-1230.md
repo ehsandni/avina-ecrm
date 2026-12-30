@@ -1,0 +1,13 @@
+# Workbench registration-date filters
+
+Owner requested from/to filters alongside request search and status in the accepted localhost3121 preview. COMPUTER_ID PC-C, branch codex/pc-c-workbench-request-dates-1230. Earlier request-action and preview changes are preserved.
+
+Shared RTL Persian/Gregorian calendars provide open-ended or inclusive two-sided day ranges. A compact reset control clears date, search and status filters. Invalid ordering is explained and never sent. Date selection resets request loading through event handlers, aborts obsolete requests and retains selected status even for zero matches. The existing card order is unchanged.
+
+The optional third Web client argument accepts createdFrom/createdTo civil dates and sends UTC createdFrom/createdBefore timestamps. Customer Affairs requests producer accepts those optional parameters, validates them through its existing createdDateFilter and passes the bounds into both repository paths before limits. Branch, personal removal, ownership and finance priority restrictions remain intact. Merged HR/forwarded sources are filtered by createdAt, never updatedAt; unknown registration dates remain visible without date filters. Old endpoint callers remain unchanged. Deploy API and Web together after approval. No response/schema/dependency change.
+
+Verification covers 17 API and 14 Web tests, including timestamp boundaries, pre-limit filtering, scoped archives, legacy sources, timezone-independent client requests, backwards compatibility and English coverage. Browser checks cover each open-ended range, a full single day, combined search/status, retained status with zero matches, inversion, reset and 390px/keyboard use. Final lint, type, browser and isolated Web build results are stored in ../workbench-demo-runtime-1230/dates-* and request-dates-browser-verified.json.
+
+The synthetic local PostgreSQL container alone uses asynchronous commit to avoid host disk-sync stalls during preview login. No production or colleague database settings are changed. Runtime configuration and credentials remain outside Git. Before a future PR, refresh generated Workbench workflow inventory after the final approved UI revision.
+
+Final result: all 31 focused tests, API/Web lint and type checks, the isolated Web production build and the API build compiler passed. Browser checks passed without errors at desktop and 390px, including one-sided and inclusive same-day ranges, combined filters, retained selection, reset, invalid ranges and keyboard access. Build output is retained outside the checkout; request-dates-verified.json records the final receipt. No push, PR or deployment; awaiting owner review of localhost3121.

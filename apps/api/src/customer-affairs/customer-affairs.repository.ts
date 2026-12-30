@@ -556,6 +556,7 @@ export class CustomerAffairsRepository {
     userId: string,
     branchIds: string[],
     own?: { trackingNumber?: string; removed?: boolean },
+    createdAt?: { gte?: Date; lt?: Date },
   ) {
     const pending = own
       ? []
@@ -563,6 +564,7 @@ export class CustomerAffairsRepository {
           where: {
             branchId: { in: branchIds },
             category: 'WORKBENCH_ADVANCE',
+            ...(createdAt && { createdAt }),
             status: 'RESOLVED',
             timeline: {
               some: {
@@ -617,6 +619,7 @@ export class CustomerAffairsRepository {
           ],
           branchId: { in: branchIds },
           category: { startsWith: 'WORKBENCH_' },
+          ...(createdAt && { createdAt }),
         },
         include: {
           timeline: {
