@@ -204,6 +204,16 @@
   :where([data-erp-button]) > svg {
     flex-shrink: 0;
   }
+  :is([data-erp-dialog], #main-content) button.btn {
+    min-block-size: var(--phone-target);
+  }
+  [data-erp-time] > button {
+    width: var(--phone-target);
+    inset-inline-end: 0;
+  }
+  [data-erp-time] > input {
+    padding-inline-end: var(--phone-target);
+  }
   /* The search icon and input form a single touch area. */
   #main-content label:has(> svg + input.flex-1),
   #main-content form.flex > button.border,

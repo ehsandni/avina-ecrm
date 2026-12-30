@@ -1,3 +1,9 @@
+## ERP mobile layouts / PC-C 1229 — Ready for review
+
+Handset layouts cover screens below 48rem and short touch landscape displays below 64rem. Shared inputs, date and time pickers, dialogs, actions and navigation now adapt to available space. HR and customer lists expose labeled records. Search remains visible while supplementary filters can collapse. Accounting, dashboard and document navigation start compact. Table scrolling, existing record actions, print views and desktop layouts are preserved.
+
+Verification used local sample data, including a simulated fiscal year for otherwise gated accounting screens. A browser pass covered 365 routes at 320, 390, 430 and 844 pixels, including empty states and redirects. A pricing row overflow was fixed and checked again. Mobile interaction checks passed at three portrait widths. Desktop geometry matched the reference in 279 comparisons across 93 routes. The Web build, lint, targeted tests and assistant inventories passed. The integration repair covers four missing English translations from #2377, including two shared with the API. No migration or dependency changes.
+
 ## DETAIL-CODE-TAB-1229 / PC-D
 
 The Accounting detail editor now includes personnel title codes in the first available staff code. A single forward Tab accepts the displayed suggestion in an empty editable code field and advances focus. Manual input and saved codes are preserved. Verified 17 API and 32 Web tests, type checks, both builds and a Chrome exercise against isolated PostgreSQL with synthetic data. Deploy API and Web together. No migration or production data changes.
