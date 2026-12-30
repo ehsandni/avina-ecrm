@@ -64,3 +64,32 @@ describe('Reservations notification recipient directory', () => {
     );
   });
 });
+
+it('limits rate alerts to users who can view package management', async () => {
+  const tx = {
+    user: {
+      findMany: vi.fn().mockResolvedValue([
+        {
+          id: 'reservation-only',
+          roles: [role('reservations', ['reservations.read'])],
+        },
+        {
+          id: 'pricing',
+          roles: [
+            role('manual-access-v3-user', [
+              'ui.manual.v3',
+              'ui.screen.sales.pricing.management',
+            ]),
+          ],
+        },
+      ]),
+    },
+  };
+  const service = new IamReservationsDirectory({} as never);
+  const recipients = await service.recipients(
+    'branch',
+    tx as never,
+    '/sales/pricing/management',
+  );
+  expect(recipients).toEqual(['pricing']);
+});

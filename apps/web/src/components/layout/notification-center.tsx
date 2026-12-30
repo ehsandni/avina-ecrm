@@ -195,6 +195,7 @@ function ScopedNotificationCenter({ actor }: { actor: AuthenticatedActor }) {
   const pendingWrites = useRef(0);
   const feedVersion = useRef(0);
   const [localItems, setLocalItems] = useState<ChangeNotification[]>([]);
+  const rateSeen = useRef(new Set<string>());
   const [serverItems, setServerItems] = useState<NotificationItemV1[]>([]);
   const [hrItems, setHrItems] = useState<HrNotificationDto[]>([]);
   const [hrError, setHrError] = useState<string | null>(null);
@@ -241,6 +242,30 @@ function ScopedNotificationCenter({ actor }: { actor: AuthenticatedActor }) {
       if (fresh) setMessagePopup(fresh);
       messageSeen.current ??= new Set();
       response.data.forEach((item) => messageSeen.current!.add(item.id));
+      if (canViewRoute(actor.permissions, '/sales/pricing/management')) {
+        for (const item of response.data) {
+          if (
+            item.eventType !== 'reservations.hotel-rates.updated' ||
+            item.isRead ||
+            rateSeen.current.has(item.id)
+          )
+            continue;
+          rateSeen.current.add(item.id);
+          showToast({
+            key: 'hotel-rate:' + item.id,
+            title: item.title,
+            description: item.message,
+            tone: 'info',
+            durationMs: 0,
+            onDismiss: () => {
+              void notificationsApi
+                .markRead(item.id)
+                .then(notifyNotificationFeedChanged)
+                .catch(() => rateSeen.current.delete(item.id));
+            },
+          });
+        }
+      }
       setServerItems(response.data);
       setServerUnreadCount(response.meta.unreadCount);
       setServerError(null);

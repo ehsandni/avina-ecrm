@@ -57,7 +57,7 @@ export function ToastCard({
   }, []);
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || duration === 0) return;
     const start = performance.now();
     const timer = window.setTimeout(() => dismiss.current(), remaining.current);
     return () => {
@@ -67,7 +67,7 @@ export function ToastCard({
         remaining.current - (performance.now() - start),
       );
     };
-  }, [paused]);
+  }, [paused, duration]);
 
   return (
     <aside
@@ -102,20 +102,22 @@ export function ToastCard({
         aria-label={t('بستن اعلان')}
         onClick={onDismiss}
       >
-        <svg
-          className={styles.countdown}
-          viewBox="0 0 44 44"
-          aria-hidden="true"
-        >
-          <circle className={styles.track} cx="22" cy="22" r="18" />
-          <circle
-            className={styles.progress}
-            cx="22"
-            cy="22"
-            r="18"
-            pathLength="1"
-          />
-        </svg>
+        {duration !== 0 && (
+          <svg
+            className={styles.countdown}
+            viewBox="0 0 44 44"
+            aria-hidden="true"
+          >
+            <circle className={styles.track} cx="22" cy="22" r="18" />
+            <circle
+              className={styles.progress}
+              cx="22"
+              cy="22"
+              r="18"
+              pathLength="1"
+            />
+          </svg>
+        )}
         <X aria-hidden="true" size={16} />
       </button>
     </aside>
@@ -161,7 +163,10 @@ function ToastStack({
         <ToastCard
           key={item.id}
           message={item}
-          onDismiss={() => dismiss(item.id)}
+          onDismiss={() => {
+            item.onDismiss?.();
+            dismiss(item.id);
+          }}
         />
       ))}
     </div>,

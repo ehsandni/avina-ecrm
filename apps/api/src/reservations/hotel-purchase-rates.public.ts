@@ -357,8 +357,39 @@ export class HotelPurchaseRatesPublicService {
         const priorRows = new Map(
           previous?.rows.map((row) => [hotelKey(row), row] as const),
         );
+        const currentHotels = new Map(
+          (batch.rows ?? []).map((row) => [row.hotelId, row]),
+        );
+        const previousHotels = new Map(
+          (previous?.rows ?? []).map((row) => [row.hotelId, row]),
+        );
+        const hotelChanges = previous
+          ? [
+              ...[...currentHotels]
+                .filter(([id]) => id && !previousHotels.has(id))
+                .map(([hotelId, row]) => ({
+                  hotelId,
+                  hotelName:
+                    row.hotel?.englishName?.trim() ||
+                    row.hotel?.name ||
+                    row.hotelName,
+                  kind: 'ADDED' as const,
+                })),
+              ...[...previousHotels]
+                .filter(([id]) => id && !currentHotels.has(id))
+                .map(([hotelId, row]) => ({
+                  hotelId,
+                  hotelName:
+                    row.hotel?.englishName?.trim() ||
+                    row.hotel?.name ||
+                    row.hotelName,
+                  kind: 'REMOVED' as const,
+                })),
+            ]
+          : [];
         return {
           id: batch.id,
+          ...(hotelChanges.length ? { hotelChanges } : {}),
           ...(batch.flexibleNights
             ? { flexibleNights: batch.flexibleNights }
             : {}),
@@ -429,7 +460,12 @@ export class HotelPurchaseRatesPublicService {
             }),
         };
       })
-      .filter((batch) => !includeOccupancy || batch.rows.length > 0);
+      .filter(
+        (batch) =>
+          !includeOccupancy ||
+          batch.rows.length > 0 ||
+          !!batch.hotelChanges?.length,
+      );
   }
 
   async availableRoomRates(input: {

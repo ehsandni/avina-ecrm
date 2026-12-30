@@ -6,6 +6,7 @@ import {
   packageRoomTitle,
   packageRoomIdentity,
   type PackageHotelEventV1,
+  type PackageTourHotelPurchaseBatchV1,
   type PackageRoomSaleOverrideV1,
 } from '@nora/contracts';
 import type { PackageSaleRow } from './package-room-sales';
@@ -76,7 +77,16 @@ type SalesRow = PackageSaleRow & {
   previousPrices?: PackageSaleRow['prices'] | undefined;
 };
 
-function HotelPurchaseChanges({ rows }: { rows: readonly SalesRow[] }) {
+type HotelChanges = NonNullable<
+  PackageTourHotelPurchaseBatchV1['hotelChanges']
+>;
+function HotelPurchaseChanges({
+  rows,
+  hotelChanges,
+}: {
+  rows: readonly SalesRow[];
+  hotelChanges: HotelChanges;
+}) {
   const changes = rows.flatMap((row) => {
     if (!row.previousPrices?.length) return [];
     const previous = { ...row, prices: row.previousPrices };
@@ -112,19 +122,38 @@ function HotelPurchaseChanges({ rows }: { rows: readonly SalesRow[] }) {
       ];
     });
   });
-  if (!changes.length) return null;
+  if (!changes.length && !hotelChanges.length) return null;
   return (
     <section className="rounded-lg border bg-muted/40 px-3 py-2 text-xs">
       <h3 className="font-semibold">
-        تغییرات قیمت خرید نسبت به نسخهٔ قبل ({changes.length})
+        تغییرات قیمت خرید نسبت به نسخهٔ قبل (
+        {changes.length + hotelChanges.length})
       </h3>
-      <ul className="mt-1 max-h-32 divide-y overflow-y-auto">{changes}</ul>
+      <ul className="mt-1 max-h-32 divide-y overflow-y-auto">
+        {hotelChanges.map((change, index) => (
+          <li
+            className="flex flex-wrap items-center gap-2 py-1"
+            key={change.hotelId + change.kind + index}
+          >
+            <bdi className="font-semibold">{change.hotelName}</bdi>
+            <span
+              className={
+                change.kind === 'ADDED' ? 'text-emerald-700' : 'text-red-700'
+              }
+            >
+              {change.kind === 'ADDED' ? 'هتل اضافه شده' : 'هتل حذف شده'}
+            </span>
+          </li>
+        ))}
+        {changes}
+      </ul>
     </section>
   );
 }
 
 export function PackageCompositionSales({
   rows,
+  hotelChanges = [],
   overrides,
   onChange,
   selectedRoomKeys,
@@ -134,6 +163,7 @@ export function PackageCompositionSales({
   disabled = false,
 }: {
   rows: readonly SalesRow[];
+  hotelChanges?: HotelChanges;
   overrides: readonly PackageRoomSaleOverrideV1[];
   onChange: (value: PackageRoomSaleOverrideV1[]) => void;
   selectedRoomKeys: readonly string[];
@@ -426,7 +456,7 @@ export function PackageCompositionSales({
         </p>
       )}
       {error && <p role="alert">{error}</p>}
-      <HotelPurchaseChanges rows={rows} />
+      <HotelPurchaseChanges rows={rows} hotelChanges={hotelChanges} />
       {rows
         .flatMap((row) => {
           const groups = new Map<string, typeof row.prices>();
