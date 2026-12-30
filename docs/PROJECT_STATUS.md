@@ -474,3 +474,6 @@ Independent destination editors support filtered bulk and individual sales. Sele
 
 ## HR-SYNC-NOW-1230 PC-D
 Managers can refresh attendance for all authorized personnel from the work header independent of date, company and employee filters. Uses the existing manual sync window (today and preceding 30 days, subject to the configured lower bound). The separate range action retains explicit dates. Both actions share pending state and report concurrent operations or partial failures. No changes to the scheduler, API, database or permissions. Verified 11 tests, scoped ESLint, web typecheck with local mappings to current contracts and installed Tesseract 7 types, and a Next webpack compile of /hr with Windows path normalization. Production release separate.
+
+## PC-A STAY-MATRIX
+One hotel/room per row and five fare columns per destination. Purchase, sale, missing and zero rates remain distinct. 16 focused tests and Chrome layout check with 47 rooms. No schema changes.
