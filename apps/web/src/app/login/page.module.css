@@ -9,6 +9,51 @@
   );
 }
 
+@media screen and (width < 48rem) and (pointer: coarse),
+  screen and (width < 64rem) and (height < 30rem) and (pointer: coarse) {
+  .page[id] {
+    min-height: 100dvh;
+    padding: max(1rem, env(safe-area-inset-top)) var(--phone-gutter)
+      max(1rem, env(safe-area-inset-bottom));
+  }
+  .page > section {
+    width: min(100%, 28rem);
+  }
+  .page > section > div:last-child {
+    padding: clamp(1rem, 5vw, 1.5rem);
+  }
+  .page form {
+    margin-top: 1.25rem;
+    gap: 1rem;
+  }
+  .page form label {
+    font-size: 0.9375rem;
+  }
+  .page form button[type='submit'] {
+    font-size: 1rem;
+  }
+  .page nav button,
+  .page form input {
+    min-height: var(--phone-target);
+  }
+  .page form button[type='button'] {
+    min-width: var(--phone-target);
+  }
+  .page form input[autocomplete='current-password'] {
+    padding-right: var(--phone-target);
+  }
+  .page h1 {
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+  .page h2 {
+    font-size: 1.375rem;
+  }
+  .page form:focus-within {
+    scroll-margin-block: 1rem;
+  }
+}
+
 @media (min-width: 64rem) {
   .page {
     /* Match max-w-5xl, px-4 and the card's two 1px borders. A 1.1:1 grid

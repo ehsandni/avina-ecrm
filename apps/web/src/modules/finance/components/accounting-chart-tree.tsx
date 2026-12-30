@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { AccountingAccountV1 } from '@nora/contracts';
 import { createPortal } from 'react-dom';
+import { layoutPoint } from '@/lib/handset-viewport';
 import { normalizeFilterText } from '../accounting-list-filters';
 import { chartChildAction } from '../accounting-chart-form';
 import {
@@ -70,8 +71,10 @@ export function AccountingChartTree({
       'clientX' in event && (event.clientX !== 0 || event.clientY !== 0);
     setContext({
       parentId,
-      x: pointer ? event.clientX : rect.right,
-      y: pointer ? event.clientY : rect.bottom,
+      ...layoutPoint(
+        pointer ? event.clientX : rect.right,
+        pointer ? event.clientY : rect.bottom,
+      ),
     });
   };
   const contextKeys = (event: KeyboardEvent<HTMLElement>, parentId: string) => {

@@ -1,3 +1,9 @@
+@media screen {
+  :root[data-erp-scale] {
+    zoom: var(--erp-layout-scale);
+  }
+}
+
 /* The ERP shell switches at lg. This narrower layer is for handsets,
    including short landscape touch screens. Keep print and desktop out. */
 @media screen and (width < 48rem),
@@ -13,6 +19,13 @@
       var(--muted-foreground)
     );
     --phone-line: color-mix(in srgb, var(--foreground) 40%, var(--input));
+  }
+
+  @media (pointer: coarse) {
+    :root {
+      --phone-target: 3rem;
+      --phone-label: 0.875rem;
+    }
   }
 
   /* Keep the company, notifications and account on a single row. The year

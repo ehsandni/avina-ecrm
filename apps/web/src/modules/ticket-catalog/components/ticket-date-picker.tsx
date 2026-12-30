@@ -5,6 +5,7 @@ import * as React from 'react';
 import { createPortal } from 'react-dom';
 
 import { Button } from '@/components/ui/button';
+import { layoutRect, layoutViewport } from '@/lib/handset-viewport';
 import { TimePicker } from '@/components/ui/time-picker';
 import {
   calendarMonthDays,
@@ -153,9 +154,9 @@ export function TicketDatePicker({
   }, [open]);
 
   const positionPopover = React.useCallback(() => {
-    const trigger = triggerRef.current?.getBoundingClientRect();
     const popover = popoverRef.current;
-    if (!trigger || !popover) return;
+    if (!triggerRef.current || !popover) return;
+    const trigger = layoutRect(triggerRef.current.getBoundingClientRect());
     const position = resolveCalendarPopoverPosition(
       {
         bottom: trigger.bottom,
@@ -165,7 +166,7 @@ export function TicketDatePicker({
         width: trigger.width,
       },
       { height: popover.scrollHeight, width: popover.offsetWidth },
-      { height: window.innerHeight, width: window.innerWidth },
+      layoutViewport(),
     );
     setPopoverPosition({
       left: position.left,

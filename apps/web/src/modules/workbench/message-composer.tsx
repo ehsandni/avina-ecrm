@@ -2,6 +2,7 @@
 import { showActionResult } from '@/components/ui/toast';
 import { downloadStarted, downloadFailed } from '@/components/ui/file-feedback';
 import * as Menu from '@radix-ui/react-dropdown-menu';
+import { layoutPoint, layoutRect } from '@/lib/handset-viewport';
 import chat from './messenger.module.css';
 import { VerbatimText } from '@/i18n/verbatim-text';
 import {
@@ -1296,8 +1297,7 @@ export function MessageComposer({
                       event.preventDefault();
                       setConversationMenu({
                         conversation,
-                        x: event.clientX,
-                        y: event.clientY,
+                        ...layoutPoint(event.clientX, event.clientY),
                       });
                     }}
                     onKeyDown={(event) => {
@@ -1306,7 +1306,9 @@ export function MessageComposer({
                         (event.shiftKey && event.key === 'F10')
                       ) {
                         event.preventDefault();
-                        const box = event.currentTarget.getBoundingClientRect();
+                        const box = layoutRect(
+                          event.currentTarget.getBoundingClientRect(),
+                        );
                         setConversationMenu({
                           conversation,
                           x: box.right,
@@ -1560,7 +1562,10 @@ export function MessageComposer({
                             clearTouchTimer();
                             setMessageMenu({
                               message,
-                              position: { x: event.clientX, y: event.clientY },
+                              position: layoutPoint(
+                                event.clientX,
+                                event.clientY,
+                              ),
                             });
                           }}
                           onKeyDown={(event) => {
@@ -1570,8 +1575,9 @@ export function MessageComposer({
                               (event.shiftKey && event.key === 'F10')
                             ) {
                               event.preventDefault();
-                              const box =
-                                event.currentTarget.getBoundingClientRect();
+                              const box = layoutRect(
+                                event.currentTarget.getBoundingClientRect(),
+                              );
                               setMessageMenu({
                                 message,
                                 position: {
@@ -1589,10 +1595,10 @@ export function MessageComposer({
                             )
                               return;
                             clearTouchTimer();
-                            const position = {
-                              x: event.clientX,
-                              y: event.clientY,
-                            };
+                            const position = layoutPoint(
+                              event.clientX,
+                              event.clientY,
+                            );
                             touchTimer.current = setTimeout(
                               () => setMessageMenu({ message, position }),
                               500,

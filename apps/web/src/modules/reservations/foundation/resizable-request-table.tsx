@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ReactNode } from 'react';
 import { reservationColumns } from './reservation-table';
+import { layoutScale } from '@/lib/handset-viewport';
 import styles from './workspace.module.css';
 
 const minColumnWidth = 44;
@@ -27,7 +28,7 @@ export function ResizableRequestTable({ children }: { children: ReactNode }) {
       (widths && [...widths]) ??
       Array.from(
         table.current!.querySelectorAll('thead th'),
-        (header) => header.getBoundingClientRect().width,
+        (header) => header.getBoundingClientRect().width / layoutScale(),
       )
     );
   }
@@ -48,7 +49,8 @@ export function ResizableRequestTable({ children }: { children: ReactNode }) {
         const next = [...active.widths];
         next[active.index] = boundWidth(
           active.widths[active.index]! +
-            (event.clientX - active.startX) * active.direction,
+            ((event.clientX - active.startX) * active.direction) /
+              layoutScale(),
         );
         setWidths(next);
       }}

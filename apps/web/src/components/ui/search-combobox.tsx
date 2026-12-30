@@ -1,4 +1,5 @@
 'use client';
+import { layoutRect } from '@/lib/handset-viewport';
 import {
   useId,
   useRef,
@@ -165,7 +166,7 @@ export function SearchCombobox({
     if (!panel.matches(':popover-open')) panel.showPopover();
     panel.style.pointerEvents = 'auto';
     const position = () => {
-      const rect = input.current!.getBoundingClientRect();
+      const rect = layoutRect(input.current!.getBoundingClientRect());
       const rtl = getComputedStyle(input.current!).direction === 'rtl';
       const placement = suggestionBounds(
         rect,
@@ -189,8 +190,8 @@ export function SearchCombobox({
       // Measure the actual rows, including wrapped labels and panel padding.
       const panelStyle = getComputedStyle(panel);
       const optionHeight = sixthOption
-        ? sixthOption.getBoundingClientRect().bottom -
-          panel.getBoundingClientRect().top +
+        ? layoutRect(sixthOption.getBoundingClientRect()).bottom -
+          layoutRect(panel.getBoundingClientRect()).top +
           panel.scrollTop +
           parseFloat(panelStyle.paddingBottom) +
           parseFloat(panelStyle.borderBottomWidth)

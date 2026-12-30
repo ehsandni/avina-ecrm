@@ -1,4 +1,5 @@
 'use client';
+import { layoutPoint, layoutViewport } from '@/lib/handset-viewport';
 
 import { showActionResult } from '@/components/ui/toast';
 import { useCallback, useEffect, useState } from 'react';
@@ -97,6 +98,14 @@ export function WorkbenchCalendar({
   branchId?: string;
 }) {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const placeMenu = (x: number, y: number) => {
+    const point = layoutPoint(x, y);
+    const view = layoutViewport();
+    setMenu({
+      x: Math.min(point.x, view.width - 210),
+      y: Math.min(point.y, view.height - 160),
+    });
+  };
   const [requestOpen, setRequestOpen] = useState(false);
   const [today, setToday] = useState(calendarToday);
   const [anchor, setAnchor] = useState(() => initialDate ?? calendarToday());
@@ -575,10 +584,7 @@ export function WorkbenchCalendar({
                     onContextMenu={(event) => {
                       event.preventDefault();
                       setSelected(iso);
-                      setMenu({
-                        x: Math.min(event.clientX, window.innerWidth - 210),
-                        y: Math.min(event.clientY, window.innerHeight - 160),
-                      });
+                      placeMenu(event.clientX, event.clientY);
                     }}
                     onKeyDown={(event) => {
                       if (
@@ -588,10 +594,7 @@ export function WorkbenchCalendar({
                         event.preventDefault();
                         setSelected(iso);
                         const r = event.currentTarget.getBoundingClientRect();
-                        setMenu({
-                          x: Math.min(r.left, window.innerWidth - 210),
-                          y: Math.min(r.top, window.innerHeight - 160),
-                        });
+                        placeMenu(r.left, r.top);
                       }
                     }}
                     onClick={() => {
