@@ -422,3 +422,7 @@ Purchase comparison includes added and removed hotels from the preceding same-pe
 ## PC-A COMPACT-INFANT
 
 Align pricing cards to the start of each row so fixed commission settings do not stretch infant price controls. Design alternatives are pending selection.
+
+## PC-A UNBRANDED-1230
+
+Daily published Antalya packages offer a fourth download, an agency-neutral PNG with carrier identity, local artwork, live sale rows and no commission. More than 30 rows download as a ZIP. Existing branded exports remain available. No database changes. Checked browser downloads at 390 and 1450 px and the API destination guard.

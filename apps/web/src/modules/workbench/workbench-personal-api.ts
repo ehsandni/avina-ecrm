@@ -93,6 +93,7 @@ export const workbenchPersonalApi = {
         startsOn: string;
         nights: number;
         publishedAt: string;
+        antalyaBanner?: boolean;
       }[];
     }>('/published-packages?' + new URLSearchParams({ date })),
   releasedOutput: (date: string, output: string) =>
