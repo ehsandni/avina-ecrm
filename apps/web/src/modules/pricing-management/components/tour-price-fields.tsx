@@ -83,7 +83,7 @@ export function TourPriceFields({
           </Button>
         </div>
       </div>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid items-start gap-3 lg:grid-cols-2">
         {value.map((field, index) => (
           <div
             key={field.id}

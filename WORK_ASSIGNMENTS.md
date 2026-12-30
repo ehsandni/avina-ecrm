@@ -433,3 +433,7 @@ Implemented compact Excel entry and permission-scoped history, focused tests and
 ## PC-A DAILY-DOWNLOADS-1229
 
 Workbench published package feed and sale-only Excel and branded downloads. No schema changes.
+
+## PC-A COMPACT-INFANT
+
+Reserve the tour price field grid alignment only. No pricing, API or schema changes.
