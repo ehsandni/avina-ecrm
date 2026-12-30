@@ -10,6 +10,14 @@ Owner-requested Finance receipt trace, Sales inbox projection and accounting eve
 
 Completed and released the shared PC-B/PC-D accounting detail code suggestion, editor, focused tests, English labels and [numbering notes](docs/tasks/FIN-CODING-001.md) on `codex/pc-d-detail-code-tab-1229`. Preserved the API shape, global issuance checks and bank numbering. No migration or dependency change.
 
+## ERP-HANDSET-VIEWPORT-1230 / PC-C — READY FOR REVIEW
+
+PR #2383 verification follow-up reserved and released on the same branch. Restored six missing Web English entries in `apps/web/src/i18n/en-catalog.json` after #2381 and #2382. Integration retains the complete upstream test helper and independent-pair coverage from #2387. No pricing, accounting or API behavior changes. The phone deployment excludes the catalog synchronization.
+
+Corrected the shared Web layout for phones reporting a wide viewport on `codex/pc-c-erp-handset-viewport-1230`. Scope includes sign-in, responsive styles, touch coordinates, popovers, keyboard handling and regression tests. No migration, dependency, API or business rule change.
+
+Regenerated the four reviewed fingerprints in `docs/assistant/workflow-coverage.jsonl` for PR #2383. All workflow definitions are unchanged. Inventory checks passed and the shared file is released.
+
 ## Hotel search / PC-A 1229
 
 Compact search above package composition prices. Bulk edits target visible rows only. No schema or API changes.
@@ -470,6 +478,7 @@ Completed Antalya-only daily download UI, destination flag and unbranded rendere
 Completed combined hotel quote, pricing workspace and draft anchors for flexible KL/SG stays. Optional source field on registered rates.
 
 ## PC-A TOUR-NIGHTS-1230
+
 Pricing departure labels replace the short id with stay nights. No schema or dependency changes.
 
 ## PC-A VISIBLE-KL-SG

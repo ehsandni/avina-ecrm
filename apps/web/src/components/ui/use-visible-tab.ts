@@ -5,6 +5,7 @@ import {
   type ForwardedRef,
 } from 'react';
 import { phoneMedia } from '@/lib/phone-media';
+import { layoutRect, layoutScale } from '@/lib/handset-viewport';
 
 type Edges = Pick<DOMRect, 'left' | 'right'>;
 
@@ -29,15 +30,19 @@ export function useVisibleTab<T extends HTMLElement = HTMLDivElement>(
     if (!list || typeof window.matchMedia !== 'function') return;
     const phone = window.matchMedia(phoneMedia);
     const reveal = () => {
-      if (!phone.matches || list.scrollWidth <= list.clientWidth) return;
+      if (
+        (!phone.matches && layoutScale() === 1) ||
+        list.scrollWidth <= list.clientWidth
+      )
+        return;
       const selected = list.querySelector<HTMLElement>(
         '[role="tab"][aria-selected="true"], [aria-current="page"]',
       );
       if (!selected || list.dataset.orientation === 'vertical') return;
       const active = selected.closest('[data-erp-route-tab]') ?? selected;
       const dx = tabScrollDelta(
-        list.getBoundingClientRect(),
-        active.getBoundingClientRect(),
+        layoutRect(list.getBoundingClientRect()),
+        layoutRect(active.getBoundingClientRect()),
         getComputedStyle(list).direction === 'rtl',
       );
       if (dx) list.scrollBy({ left: dx, behavior: 'instant' });
@@ -48,7 +53,7 @@ export function useVisibleTab<T extends HTMLElement = HTMLDivElement>(
     const observe = () => {
       selection.disconnect();
       size?.disconnect();
-      if (!phone.matches) return;
+      if (!phone.matches && layoutScale() === 1) return;
       selection.observe(list, {
         subtree: true,
         attributes: true,
@@ -60,8 +65,10 @@ export function useVisibleTab<T extends HTMLElement = HTMLDivElement>(
     };
     observe();
     phone.addEventListener('change', observe);
+    window.addEventListener('erp:scalechange', observe);
     return () => {
       phone.removeEventListener('change', observe);
+      window.removeEventListener('erp:scalechange', observe);
       size?.disconnect();
       selection.disconnect();
     };

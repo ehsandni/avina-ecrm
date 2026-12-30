@@ -20,6 +20,14 @@ Handset layouts cover screens below 48rem and short touch landscape displays bel
 
 Verification used local sample data, including a simulated fiscal year for otherwise gated accounting screens. A browser pass covered 365 routes at 320, 390, 430 and 844 pixels, including empty states and redirects. A pricing row overflow was fixed and checked again. Mobile interaction checks passed at three portrait widths. Desktop geometry matched the reference in 279 comparisons across 93 routes. The Web build, lint, targeted tests and assistant inventories passed. The integration retains the translations supplied by #2376. No API, migration or dependency changes.
 
+## Phone viewport correction / PC-C 1230
+
+On a 393px phone emulating a 980px layout, login fields previously appeared about 18px high and the workbench used multiple columns. The shared client now adjusts the layout and responsive styles on small touch displays before hydration, including styles loaded on navigation. Fixed overlays, pointer positions and tab scrolling use the same coordinate system. Pinch zoom stays available. A tall touch display that reports both screen and viewport as 980px at unit scale uses a 390px fallback.
+
+Regression checks cover ordinary displays, virtual widths, rotation, pinch zoom and CSS units. Local verification uses sample records and a browser with separate screen and layout widths. Check control sizes and touch placement as well as horizontal overflow. No API or schema changes.
+
+The compact currency and date controls use the phone minimum in the same CSS layer as their desktop utilities. The check on a 393px screen measured 48px controls and 16px text. All 30 touch interaction checks at 320px, 393px and 430px passed. Desktop measurements matched in 279 checks across 93 routes after waiting for data and reproducing the same accounting tabs. PR #2383 restores six missing English entries after #2381 and #2382. The integration keeps the complete upstream test helper from #2387. Production rollout is limited to the handset UI files.
+
 ## DETAIL-CODE-TAB-1229 / PC-D
 
 The Accounting detail editor now includes personnel title codes in the first available staff code. A single forward Tab accepts the displayed suggestion in an empty editable code field and advances focus. Manual input and saved codes are preserved. Verified 17 API and 32 Web tests, type checks, both builds and a Chrome exercise against isolated PostgreSQL with synthetic data. Deploy API and Web together. No migration or production data changes.

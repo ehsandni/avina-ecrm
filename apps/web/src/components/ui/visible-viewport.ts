@@ -1,13 +1,16 @@
+import { layoutScale } from '@/lib/handset-viewport';
+
 /** Fixed elements are positioned in the layout viewport, which also includes
  * the space behind the iOS keyboard. Work in the visible area instead. */
 export function visibleViewport() {
   const view = window.visualViewport;
   const width = document.documentElement.clientWidth;
+  const scale = layoutScale();
   return {
-    left: view?.offsetLeft ?? 0,
-    top: view?.offsetTop ?? 0,
-    height: view?.height ?? window.innerHeight,
-    width: Math.min(width, view?.width ?? width),
+    left: (view?.offsetLeft ?? 0) / scale,
+    top: (view?.offsetTop ?? 0) / scale,
+    height: (view?.height ?? window.innerHeight) / scale,
+    width: Math.min(width, view?.width ?? width) / scale,
   };
 }
 

@@ -1,4 +1,5 @@
 'use client';
+import { layoutRect } from '@/lib/handset-viewport';
 
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3 } from 'lucide-react';
 import * as React from 'react';
@@ -179,9 +180,9 @@ export function DatePicker({
   }, [open]);
 
   const positionPopover = React.useCallback(() => {
-    const trigger = triggerRef.current?.getBoundingClientRect();
     const popover = popoverRef.current;
-    if (!trigger || !popover) return;
+    if (!triggerRef.current || !popover) return;
+    const trigger = layoutRect(triggerRef.current.getBoundingClientRect());
 
     const visible = visibleViewport();
     const position = resolveCalendarPopoverPosition(
