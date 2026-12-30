@@ -251,3 +251,17 @@ describe('ERP action toasts', () => {
     expect(JSON.stringify(receive.mock.calls)).not.toContain('private-link');
   });
 });
+
+it('retains a persistent rate notice when more transient notices arrive', () => {
+  const sticky = { ...sample, id: 100, durationMs: 0 };
+  let items: VisibleToast[] = [sticky];
+  for (let id = 1; id <= 6; id++)
+    items = addToast(items, { ...sample, id, title: String(id) });
+  expect(items.some((item) => item.id === 100)).toBe(true);
+  expect(items).toHaveLength(4);
+  const html = renderToStaticMarkup(
+    <ToastCard message={sticky} onDismiss={vi.fn()} />,
+  );
+  expect(html).not.toContain('pathLength');
+  expect(html).toContain('بستن اعلان');
+});

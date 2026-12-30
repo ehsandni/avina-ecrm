@@ -1,3 +1,4 @@
+import { NotificationsModule } from '../notifications/notifications.module';
 import { HotelRateImportSources } from './hotel-rate-import-sources';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { UseInterceptors, UploadedFile } from '@nestjs/common';
@@ -462,7 +463,12 @@ export class HotelRatesController {
   }
 }
 @Module({
-  imports: [IamModule, MasterDataModule, TicketRuntimeModule],
+  imports: [
+    IamModule,
+    MasterDataModule,
+    TicketRuntimeModule,
+    NotificationsModule,
+  ],
   controllers: [HotelRatesController, CombinedHotelRatePacksController],
   providers: [
     HotelCoefficientDefaultsService,

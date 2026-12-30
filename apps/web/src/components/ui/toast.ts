@@ -8,7 +8,9 @@ export interface ToastMessage {
   description: string;
   icon?: LucideIcon;
   label?: string;
+  /** Zero keeps a notice visible until its close button is pressed. */
   durationMs?: number;
+  onDismiss?: () => void;
   /** A retry can replace a previous result even when its wording changes. */
   key?: string;
 }
@@ -106,5 +108,9 @@ export function addToast(current: readonly VisibleToast[], next: VisibleToast) {
       ? item.key !== next.key
       : item.title !== next.title || item.description !== next.description,
   );
-  return [next, ...others].slice(0, 3);
+  const persistent = [next, ...others].filter((item) => item.durationMs === 0);
+  const transient = [next, ...others]
+    .filter((item) => item.durationMs !== 0)
+    .slice(0, 3);
+  return [...persistent, ...transient];
 }

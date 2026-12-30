@@ -216,3 +216,8 @@
     display: none;
   }
 }
+
+.stack {
+  max-height: calc(100dvh - var(--toast-header, 56px) - 24px);
+  overflow-y: auto;
+}
