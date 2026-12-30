@@ -1,3 +1,7 @@
+## ACCOUNTING-FIXTURE-ISOLATION / PC-D — READY
+
+Owner-requested audit after merged toast acceptance #2319. Reserve AccountingService command and snapshot, Finance fiscal context, Web ledger allocation and detail selectors, tests, scoped English catalog entries and optional AccountingConfigurationV1 provenance flag. API and Web ship together. New calendar codes via save-period require explicit creation intent. Existing allocations, year IDs and command replay retain compatibility. No live writes, migrations or dependency changes.
+
 ## QA-FINANCE-1230 / PC-D — READY
 
 Owner-requested Finance receipt trace, Sales inbox projection and accounting event eligibility safeguards on codex/pc-d-qa-finance-1230. Reserve Finance receipt dispatcher and eligibility helpers, Sales finance projections, optional inbox receipt metadata in contracts, Web inbox and tests. Existing public clients keep working. No schema, permissions, dependency or migration changes.

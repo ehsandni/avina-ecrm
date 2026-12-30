@@ -115,9 +115,37 @@ describe('company ledger form and list', () => {
       html.match(/<button[^>]*aria-label="حذف تخصیص سال مالی"[^>]*>/)?.[0],
     ).toContain('disabled');
   });
-  it('renders only a direct year and required dates without the new-year toggle or title', () => {
+  it('keeps existing year allocation direct and requires consent only for an unknown year', () => {
+    const form = (codes: string[], createFiscalYear = false) =>
+      wrap(
+        <AccountingFiscalAllocationForm
+          draft={{
+            fiscalYearId: '',
+            fiscalYearCode: '1407',
+            startDate: '',
+            endDate: '',
+            createFiscalYear,
+          }}
+          knownYearCodes={codes}
+          locked={false}
+          onChange={vi.fn()}
+          onSubmit={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+    expect(form([])).toContain('ایجاد سال مالی جدید 1407');
+    expect(form([]).match(/<button[^>]+type="submit"[^>]*>/)?.[0]).toContain(
+      ' disabled="',
+    );
+    expect(
+      form([], true).match(/<button[^>]+type="submit"[^>]*>/)?.[0],
+    ).not.toContain(' disabled="');
+    expect(form(['1407'])).not.toContain('type="checkbox"');
+  });
+  it('keeps allocation of an existing code free of new year fields', () => {
     const html = wrap(
       <AccountingFiscalAllocationForm
+        knownYearCodes={['1405']}
         draft={{
           fiscalYearId: '',
           fiscalYearCode: '1405',

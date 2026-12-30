@@ -90,6 +90,11 @@ export function AccountingFiscalYearList() {
                 <tr key={period.id} className="border-t">
                   <th scope="row" className="px-3 py-2 text-start font-medium">
                     {year.title}
+                    {year.testFixture && (
+                      <span className="ms-2 text-xs text-muted-foreground">
+                        سابقهٔ آزمایشی
+                      </span>
+                    )}
                     {period.isDefault && year.active && (
                       <span className="ms-2 whitespace-nowrap text-xs text-muted-foreground">
                         پیش‌فرض شرکت
