@@ -404,3 +404,7 @@ Moved the leave bank month heading to the single performance disclosure and used
 ## PC-A Daily package downloads 1229
 
 Workbench lists published prices across authorized branches, with Tehran publication date, search and direct Excel, Niyayesh and Jahan downloads. The browser receives sale data only. No migration.
+
+## PC-A COMPACT-INFANT
+
+Align pricing cards to the start of each row so fixed commission settings do not stretch infant price controls. Design alternatives are pending selection.
