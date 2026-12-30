@@ -1,3 +1,4 @@
+import { airlineEmblem } from './airline-emblem';
 import { FinanceContractWorkflow } from '../finance/operations/contract-workflow.service';
 import {
   attachmentMimeType,
@@ -1369,12 +1370,13 @@ export class DocumentsService {
     )
       throw new ForbiddenException('لوگوی این رکورد قابل مشاهده نیست.');
     try {
-      return await this.previewFile(
+      const file = await this.previewFile(
         row.id,
         brandDocumentActor(actor, 'documents.file.read'),
         metadata,
         row,
       );
+      return input.resource === 'airlines' ? airlineEmblem(file) : file;
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
         throw new NotFoundException(

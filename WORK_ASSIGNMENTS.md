@@ -1,3 +1,7 @@
+## AIRLINE-EMBLEMS-1230 / PC-C — REVIEW
+
+Reserve DocumentsService.previewMasterDataLogo, airline-emblem helper and tests for Master Data. No dependencies, migrations or live writes.
+
 ## ACCOUNTING-FIXTURE-ISOLATION / PC-D — READY
 
 Owner-requested audit after merged toast acceptance #2319. Reserve AccountingService command and snapshot, Finance fiscal context, Web ledger allocation and detail selectors, tests, scoped English catalog entries and optional AccountingConfigurationV1 provenance flag. API and Web ship together. New calendar codes via save-period require explicit creation intent. Existing allocations, year IDs and command replay retain compatibility. No live writes, migrations or dependency changes.
