@@ -9,7 +9,11 @@ import {
   type PackageTourHotelPurchaseBatchV1,
 } from '@nora/contracts';
 import { canonicalTestTree } from '@/i18n/test-tree';
-import { RegisteredCombinedHotelPrices } from './registered-combined-hotel-prices';
+import { salesHotelGrid } from '../model/tour-publication';
+import {
+  RegisteredCombinedHotelPrices,
+  PriceTable,
+} from './registered-combined-hotel-prices';
 import { MatchingHotelPurchases } from './matching-hotel-purchases';
 import type { PackageTourCostGridV1 } from '@nora/contracts';
 
@@ -80,21 +84,19 @@ function nodes(tree: ReactNode): ReactElement<Record<string, unknown>>[] {
 
 function render(source = batch, buyRates: Record<string, string> = {}) {
   hooks.index = 0;
-  const table = RegisteredCombinedHotelPrices({
-    batch: source,
-    buyRates,
-    value,
-    disabled: false,
-    onChange: (next) => {
-      value = next;
-    },
-  });
-  // Registered rates now pass through a child component. Exercise its real
-  // callbacks inside the same mocked hook sequence as the parent.
-  const renderTable = table.type as (
-    props: Parameters<typeof RegisteredCombinedHotelPrices>[0],
-  ) => ReactNode;
-  return nodes(renderTable(table.props));
+  return nodes(
+    (source.registeredHotelRates?.independent
+      ? RegisteredCombinedHotelPrices
+      : PriceTable)({
+      batch: source,
+      buyRates,
+      value,
+      disabled: false,
+      onChange: (next) => {
+        value = next;
+      },
+    }),
+  );
 }
 
 function change(label: string, value: string) {
@@ -298,4 +300,71 @@ it('calculates a child share of the matching per-person double sale before adjus
   click('اعمال روی ترکیب‌های منتخب');
   expect(value[1]?.sales?.[0]?.amount).toBe('31.00');
   expect(render().some((node) => node.props.role === 'alert')).toBe(true);
+});
+
+it('keeps both independent lists through the sales filter and sums the selected overnight pair', () => {
+  const option = (
+    cityId: string,
+    checkIn: string,
+    checkOut: string,
+    DBL: string,
+  ) => ({
+    cityId,
+    cityName: cityId,
+    key: cityId.repeat(10),
+    hotelId: cityId,
+    hotelName: cityId,
+    rowId: cityId,
+    roomTypeId: 'std',
+    roomTypeName: 'Standard',
+    currencyCode: 'USD',
+    prices: { DBL },
+    checkIn,
+    checkOut,
+  });
+  const kl = option('kl', '2027-01-03', '2027-01-07', '132');
+  const sg = option('sg', '2027-01-07', '2027-01-10', '425');
+  const grid = salesHotelGrid({
+    tour: { package: { details: { isCombined: true } } },
+    purchaseBatches: [
+      {
+        ...batch,
+        registeredHotelRates: {
+          version: 1,
+          rates: [],
+          independent: [[kl], [sg]],
+        },
+      },
+      {
+        ...batch,
+        registeredHotelRates: {
+          version: 1,
+          rates: [],
+          independent: [[kl], []],
+        },
+      },
+    ],
+  } as unknown as PackageTourCostGridV1);
+  expect(grid.purchaseBatches).toHaveLength(1);
+  const source = grid.purchaseBatches[0]!;
+  const selectors = render(source).filter(
+    (n) => typeof n.props.onChange === 'function',
+  );
+  expect(selectors).toHaveLength(2);
+  [kl, sg].forEach((o, i) =>
+    (selectors[i]!.props.onChange as (e: unknown) => void)({
+      target: { value: o.key },
+    }),
+  );
+  const tree = render(source);
+  expect(
+    tree.some(
+      (n) =>
+        Array.isArray(n.props.children) && n.props.children.includes('557.00'),
+    ),
+  ).toBe(true);
+  const add = tree.find((n) => n.props.children === 'افزودن ترکیب هتل‌ها')!;
+  expect(add.props.disabled).toBe(false);
+  (add.props.onClick as () => void)();
+  expect(value).toHaveLength(1);
 });

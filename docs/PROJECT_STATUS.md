@@ -26,7 +26,7 @@ On a 393px phone emulating a 980px layout, login fields previously appeared abou
 
 Regression checks cover ordinary displays, virtual widths, rotation, pinch zoom and CSS units. Local verification uses sample records and a browser with separate screen and layout widths. Check control sizes and touch placement as well as horizontal overflow. No API or schema changes.
 
-The compact currency and date controls use the phone minimum in the same CSS layer as their desktop utilities. The check on a 393px screen measured 48px controls and 16px text. PR #2383 also restores six missing translations and renders the extracted table in the combined-hotel test helper to get the integration checks back in sync with #2381 and #2382. Production rollout is limited to the handset UI files.
+The compact currency and date controls use the phone minimum in the same CSS layer as their desktop utilities. The check on a 393px screen measured 48px controls and 16px text. All 30 touch interaction checks at 320px, 393px and 430px passed. Desktop measurements matched in 279 checks across 93 routes after waiting for data and reproducing the same accounting tabs. PR #2383 restores six missing English entries after #2381 and #2382. The integration keeps the complete upstream test helper from #2387. Production rollout is limited to the handset UI files.
 
 ## DETAIL-CODE-TAB-1229 / PC-D
 
@@ -458,3 +458,7 @@ Single overnight KL to Singapore departures with 4+3 flexible person-stay rates 
 ## PC-A TOUR-NIGHTS-1230
 
 Pricing departure captions show stay nights in place of the short id, retaining flight numbers and capacity. Uses the existing validated hotelNights date calculation. Eight focused tests and scoped lint passed. No migration.
+
+## PC-A VISIBLE-KL-SG
+
+Keep complete independent room options through the combined sales filter before selection. 14 focused web tests passed. No migration.

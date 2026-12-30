@@ -12,7 +12,7 @@ Completed and released the shared PC-B/PC-D accounting detail code suggestion, e
 
 ## ERP-HANDSET-VIEWPORT-1230 / PC-C — READY FOR REVIEW
 
-PR #2383 verification follow-up reserved and released on the same branch. Restored six missing Web English entries in `apps/web/src/i18n/en-catalog.json` and updated the shallow render helper in `registered-combined-hotel-prices.spec.tsx` after #2381 and #2382. All nine affected tests passed. No pricing, accounting or API behavior changes. The phone deployment excludes this test and catalog synchronization.
+PR #2383 verification follow-up reserved and released on the same branch. Restored six missing Web English entries in `apps/web/src/i18n/en-catalog.json` after #2381 and #2382. Integration retains the complete upstream test helper and independent-pair coverage from #2387. No pricing, accounting or API behavior changes. The phone deployment excludes the catalog synchronization.
 
 Corrected the shared Web layout for phones reporting a wide viewport on `codex/pc-c-erp-handset-viewport-1230`. Scope includes sign-in, responsive styles, touch coordinates, popovers, keyboard handling and regression tests. No migration, dependency, API or business rule change.
 
@@ -480,3 +480,8 @@ Completed combined hotel quote, pricing workspace and draft anchors for flexible
 ## PC-A TOUR-NIGHTS-1230
 
 Pricing departure labels replace the short id with stay nights. No schema or dependency changes.
+
+## PC-A VISIBLE-KL-SG
+
+Reserved sales grid filter and pair price regression tests.
+Completed sales filtering and selection regression checks. Released.

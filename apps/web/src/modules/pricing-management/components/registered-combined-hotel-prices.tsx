@@ -115,7 +115,7 @@ export function RegisteredCombinedHotelPrices(
     </>
   );
 }
-function PriceTable({
+export function PriceTable({
   batch,
   value,
   onChange,
