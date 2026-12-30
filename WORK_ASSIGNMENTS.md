@@ -439,6 +439,7 @@ Implemented compact Excel entry and permission-scoped history, focused tests and
 Workbench published package feed and sale-only Excel and branded downloads. No schema changes.
 
 ## PC-A HOTEL-ALERTS-1230
+
 Hotel additions/removals in purchase comparison and persistent permission-scoped new-rate alerts. No schema or lock change.
 Implemented purchase membership comparison, atomic notifications and persistent toast acknowledgement. No schema or dependency changes.
 
