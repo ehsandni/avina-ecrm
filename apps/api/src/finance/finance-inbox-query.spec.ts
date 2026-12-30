@@ -21,6 +21,19 @@ const item = {
   dueAt: '2026-10-05T20:29:59.999Z',
 } as FinanceInboxItemV1;
 describe('Exact Finance inbox filters', () => {
+  it('finds the original receipt reference separately from the contract number', () => {
+    const receipt = {
+      ...item,
+      receiptContext: {
+        customerId: 'customer',
+        contractCancelled: true,
+        paymentReference: 'BANK-001',
+      },
+    };
+    expect(filterFinanceInbox([item, receipt], { search: 'BANK-001' })).toEqual(
+      [receipt],
+    );
+  });
   it('distinguishes purchases across sending units from receipt verification before pagination/export', () => {
     const reservation = {
       ...item,

@@ -110,6 +110,7 @@ describe('Sales Finance inbox projection', () => {
           select: {
             id: true,
             contractNumber: true,
+            status: true,
             customerId: true,
             customerNameSnapshot: true,
             branchId: true,
@@ -196,6 +197,7 @@ describe('Sales Finance inbox projection', () => {
             createdByUserId: 'sales-user',
             contract: {
               id: 'contract-1',
+              status: includeConfirmed ? 'CANCELLED' : 'CONFIRMED',
               contractNumber: 'CNT-100',
               customerId: 'customer-1',
               customerNameSnapshot: 'مشتری قرارداد',
@@ -231,6 +233,8 @@ describe('Sales Finance inbox projection', () => {
       expect(result).toMatchObject([
         {
           financeConfirmed: includeConfirmed,
+          contractCancelled: includeConfirmed,
+          paymentReference: 'TRACK-1',
           paymentId: 'payment-1',
           contractNumber: 'CNT-100',
           amount: '4200.50',

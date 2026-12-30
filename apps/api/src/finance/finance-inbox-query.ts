@@ -314,6 +314,7 @@ function financeInboxPredicate(query: FinanceInboxQueryV1) {
             item.destinationAccountId,
             item.sourceReference,
             item.contractReference,
+            item.receiptContext?.paymentReference,
             item.partyDisplaySnapshot,
             item.requesterDisplaySnapshot,
           ].join(' '),

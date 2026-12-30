@@ -1,7 +1,10 @@
 import { companyKinds, defaultBookPeriod, eventBook } from './event-book';
 import type { Prisma } from '@nora/database';
 import { randomUUID } from 'node:crypto';
-import { voidedSalesReceiptEvent } from '../../sales/sales-receipt-void.public';
+import {
+  cancelledContractReceiptEvent,
+  voidedSalesReceiptEvent,
+} from '../../sales/sales-receipt-void.public';
 import { isReceiptAllocation } from './receipt-funds.public';
 import {
   Inject,
@@ -243,6 +246,7 @@ export class FinancialEventDispatcher implements OnModuleInit, OnModuleDestroy {
           AND NOT EXISTS (SELECT 1 FROM accounting_posting_effects d WHERE d."eventId"=e.id)
           AND NOT EXISTS (SELECT 1 FROM accounting_posting_reservations r WHERE r."eventId"=e.id)
           AND NOT (${voidedSalesReceiptEvent})
+          AND NOT (${cancelledContractReceiptEvent})
           AND (${scope?.branchId ?? null}::uuid IS NULL OR e."branchId" = ${scope?.branchId ?? null}::uuid)
           AND (${scope?.requestId ?? null}::uuid IS NULL OR e."requestId" = ${scope?.requestId ?? null}::uuid)
         ORDER BY e."createdAt", e.id LIMIT 25`;
