@@ -14,6 +14,15 @@ PC-C updated the accepted localhost3121 preview on codex/pc-c-workbench-request-
 
 PC-C prepared an isolated owner-requested preview from develop `308d3f4b1ceb6395eee4b3ffc9cd2ba9f601e991` at http://localhost:3121/workbench. The application components are unchanged. Synthetic local data covers all seven Workbench tabs, seven request statuses, incoming/outgoing requests and revision notes, calendar states, private/group messaging, account profile, HR/Sales performance and current published-package response/export contracts. API4213, PostgreSQL58435 and Redis58436 are loopback-only. Existing previews and production are unchanged. See [preview notes](tasks/WORKBENCH-DEMO-1230.md).
 
+## ERP-HANDSET-CALENDAR-1230 / PC-C
+
+The shared Web date picker now builds day cells only when the day grid is visible and month labels only while selecting a month. Closed Persian and Gregorian controls keep their formatted values without doing hidden grid work. The existing fiscal form test moved from 3.68–4.63 seconds to 17–39 ms in three local runs with the original timeout. The 59 focused Web tests passed. Browser checks covered Persian and Gregorian year, month and day selection at 320, 393, 430 and 1440 pixels. Restored eleven English hotel pricing strings required by the merged base through #2391. No API, accounting, date rules, dependencies or migrations changed.
+
+The viewport correction was merged to develop in #2383. The push, PR and independent verification of the same Git tree passed, including the rerun of the Web test job.
+
+The #2392 quality gate also exposed two unused destructuring bindings from the merged pricing change. Reused the same PC-C patches as #2386 to omit draft rates from a copy, preserving both inputs and results. The 36 API pricing tests, 12 Web hotel tests and both inventory checks passed. The mobile release is Web only.
+
+The integration with #2393 adds only its missing pricing workspace fingerprint, the inventory entry for hotelPairSources, the matching English labels and document formatting. The mobile release does not replace the independently released pricing files.
 
 ## ACCOUNTING-FIXTURE-ISOLATION / PC-D
 

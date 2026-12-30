@@ -14,6 +14,16 @@ Owner-requested local request-card actions on the accepted preview at develop 30
 
 Owner-requested local preview of develop 308d3f4b1 with synthetic Workbench states. Branch codex/pc-c-workbench-demo-1230. Reserve isolated local runtime scripts under .worktrees/workbench-demo-runtime-1230, scoped preview fixtures only if needed, and this work item and project status. Preserve existing previews and colleague files. No production writes, migration edits, dependency or shared API contract changes. Use separate loopback API/Web/database and the existing production components.
 
+## ERP-HANDSET-CALENDAR-1230 / PC-C — READY FOR REVIEW
+
+Integrated the new pricing workspace fingerprint and hotel pair source route from #2393, and the 11 additional English labels. Preserved the upstream fare copy implementation and #2394 manual sync change. Normalized the handoff heading spacing. File reservations released.
+
+Follow up #2383 on `codex/pc-c-erp-handset-calendar-cost-1230`. Deferred hidden Web DatePicker grid calculations, added focused render tests and refreshed the generated source inventory. Preserved public props, calendar arithmetic, markup, styling and desktop behaviour. No API, accounting logic, dependency or migration changes.
+
+Updated docs/PROJECT_STATUS.md and only the eleven English hotel pricing entries required by the integrated base through #2391.
+
+Integrated the existing PC-C lint fixes from dab6d251b and 2297c06eb on identical base blobs. The scoped fixes are retained after incorporating the newer API additions. No independent pricing changes or backend release.
+
 ## ACCOUNTING-FIXTURE-ISOLATION / PC-D — READY
 
 Owner-requested audit after merged toast acceptance #2319. Reserve AccountingService command and snapshot, Finance fiscal context, Web ledger allocation and detail selectors, tests, scoped English catalog entries and optional AccountingConfigurationV1 provenance flag. API and Web ship together. New calendar codes via save-period require explicit creation intent. Existing allocations, year IDs and command replay retain compatibility. No live writes, migrations or dependency changes.
@@ -26,7 +36,7 @@ Owner-requested Finance receipt trace, Sales inbox projection and accounting eve
 
 Completed and released the shared PC-B/PC-D accounting detail code suggestion, editor, focused tests, English labels and [numbering notes](docs/tasks/FIN-CODING-001.md) on `codex/pc-d-detail-code-tab-1229`. Preserved the API shape, global issuance checks and bank numbering. No migration or dependency change.
 
-## ERP-HANDSET-VIEWPORT-1230 / PC-C — READY FOR REVIEW
+## ERP-HANDSET-VIEWPORT-1230 / PC-C — MERGED #2383
 
 PR #2383 verification follow-up reserved and released on the same branch. Restored six missing Web English entries in `apps/web/src/i18n/en-catalog.json` after #2381 and #2382. Integration retains the complete upstream test helper and independent-pair coverage from #2387. No pricing, accounting or API behavior changes. The phone deployment excludes the catalog synchronization.
 
