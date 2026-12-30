@@ -1,3 +1,7 @@
+## AIRLINE-EMBLEMS-1230 / PC-C
+
+Master Data airline previews and the existing authorized website feed use native-resolution bounds for 39 verified PNG originals. Other resources and replacement artwork retain their original bytes. EK retains calligraphy and EY uses its initial. Reviewed all 39 local previews and tested masking and replacement handling. No migration or source document mutation. Deployment pending review.
+
 ## ACCOUNTING-FIXTURE-ISOLATION / PC-D
 
 The toast acceptance runner submitted explicit Accounting commands. A period in the live ledger cannot isolate test data. Configurations (including detail types) apply to the book across years. Use the disposable PostgreSQL accounting test suites for synthetic writes. Live checks for this task are read-only.
