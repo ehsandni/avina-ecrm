@@ -450,3 +450,7 @@ Single overnight KL to Singapore departures with 4+3 flexible person-stay rates 
 ## PC-A TOUR-NIGHTS-1230
 
 Pricing departure captions show stay nights in place of the short id, retaining flight numbers and capacity. Uses the existing validated hotelNights date calculation. Eight focused tests and scoped lint passed. No migration.
+
+## PC-A VISIBLE-KL-SG
+
+Keep complete independent room options through the combined sales filter before selection. 14 focused web tests passed. No migration.
