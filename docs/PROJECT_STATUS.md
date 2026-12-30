@@ -11,6 +11,22 @@ PC-C updated the accepted localhost3121 preview on codex/pc-c-workbench-request-
 PC-C prepared an isolated owner-requested preview from develop `308d3f4b1ceb6395eee4b3ffc9cd2ba9f601e991` at http://localhost:3121/workbench. The application components are unchanged. Synthetic local data covers all seven Workbench tabs, seven request statuses, incoming/outgoing requests and revision notes, calendar states, private/group messaging, account profile, HR/Sales performance and current published-package response/export contracts. API4213, PostgreSQL58435 and Redis58436 are loopback-only. Existing previews and production are unchanged. See [preview notes](tasks/WORKBENCH-DEMO-1230.md).
 
 
+## ACCOUNTING-FIXTURE-ISOLATION / PC-D
+
+The toast acceptance runner submitted explicit Accounting commands. A period in the live ledger cannot isolate test data. Configurations (including detail types) apply to the book across years. Use the disposable PostgreSQL accounting test suites for synthetic writes. Live checks for this task are read-only.
+
+Accounting rejects reserved QA, fixture and E2E command keys and numeric QA detail type codes. Only allocating an unknown year code with save-period needs createFiscalYear=true, with a matching Web confirmation reset on code change. Existing IDs and existing codes still work directly. Ship API, contracts and Web together.
+
+Historical detection checks the original numbered QA command and first-version result in the same book. The ordinary calendar excludes those matching non-default allocations only while they have no non-draft journals. Keep admin history and source rows. Do not select test types for new detail accounts or assign a test period as default. Normal permissions still allow ordinary unmarked operations. No migration, deletion, posting or deployment.
+
+Verified 38 API tests including isolated PostgreSQL coverage for explicit creation, legacy command provenance, draft and pending-approval visibility, blocked defaults and detail assignment. 51 Web tests passed for ledger, detail and fiscal workflows.
+
+## QA-FINANCE-1230 / PC-D
+
+Sales and Finance distinguish cancelled contracts from confirmed receipts. The inbox carries the payment reference and resolves active customer details by ID in the selected book for journal readers. Direct receipt approvals recheck contract status under lock. The legacy automatic dispatcher skips receipts of cancelled contracts while preserving the original receipt, journal links and manual Finance review. Existing confirmed money is never automatically voided. Existing daily-posting reservations remain under their own workflow.
+
+Verified 115 API tests including cancellation, review and void on disposable PostgreSQL and 28 Web checks. Reproduce in the isolated finance-contract-workflow PostgreSQL suite. A non-default fiscal period does not isolate book-wide configurations or receipts created in the current year. No new production fixture, data cleanup, migration or deployment. Ship contracts, API and Web together.
+
 ## ERP mobile layouts / PC-C 1229 — Ready for review
 
 Handset layouts cover screens below 48rem and short touch landscape displays below 64rem. Shared inputs, date and time pickers, dialogs, actions and navigation now adapt to available space. HR and customer lists expose labeled records. Search remains visible while supplementary filters can collapse. Accounting, dashboard and document navigation start compact. Table scrolling, existing record actions, print views and desktop layouts are preserved.
@@ -435,3 +451,15 @@ Purchase comparison includes added and removed hotels from the preceding same-pe
 ## PC-A COMPACT-INFANT
 
 Align pricing cards to the start of each row so fixed commission settings do not stretch infant price controls. Design alternatives are pending selection.
+
+## PC-A UNBRANDED-1230
+
+Daily published Antalya packages offer a fourth download, an agency-neutral PNG with carrier identity, local artwork, live sale rows and no commission. More than 30 rows download as a ZIP. Existing branded exports remain available. No database changes. Checked browser downloads at 390 and 1450 px and the API destination guard.
+
+## PC-A AUTO-KL-SG
+
+Single overnight KL to Singapore departures with 4+3 flexible person-stay rates support selecting room pairs when no registered combination matches. Recompute from both source rows, with existing draft and publication keys. Same currency only. Nine focused tests passed. No migration.
+
+## PC-A TOUR-NIGHTS-1230
+
+Pricing departure captions show stay nights in place of the short id, retaining flight numbers and capacity. Uses the existing validated hotelNights date calculation. Eight focused tests and scoped lint passed. No migration.

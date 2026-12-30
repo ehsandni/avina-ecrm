@@ -10,6 +10,7 @@ export type FiscalAllocationDraft = {
   version?: number;
   fiscalYearId: string;
   fiscalYearCode: string;
+  createFiscalYear?: boolean;
   startDate: string;
   endDate: string;
 };
@@ -22,17 +23,23 @@ export function normalizeFiscalYearCode(value: string) {
 
 export function AccountingFiscalAllocationForm({
   draft,
+  knownYearCodes,
   locked,
   onChange,
   onSubmit,
   onCancel,
 }: {
   draft: FiscalAllocationDraft;
+  knownYearCodes: string[];
   locked: boolean;
   onChange: (draft: FiscalAllocationDraft) => void;
   onSubmit: () => void;
   onCancel: () => void;
 }) {
+  const newYear =
+    !draft.fiscalYearId &&
+    /^[1-9][0-9]{0,3}$/.test(draft.fiscalYearCode) &&
+    !knownYearCodes.includes(draft.fiscalYearCode);
   return (
     <form
       className="space-y-3 border p-3"
@@ -56,6 +63,7 @@ export function AccountingFiscalAllocationForm({
               onChange({
                 ...draft,
                 fiscalYearId: '',
+                createFiscalYear: false,
                 fiscalYearCode: normalizeFiscalYearCode(event.target.value),
               })
             }
@@ -80,13 +88,28 @@ export function AccountingFiscalAllocationForm({
           />
         </FormField>
       </div>
+      {newYear && (
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            required
+            disabled={locked}
+            checked={draft.createFiscalYear === true}
+            onChange={(event) =>
+              onChange({ ...draft, createFiscalYear: event.target.checked })
+            }
+          />
+          ایجاد سال مالی جدید {draft.fiscalYearCode} در این دفتر را تأیید
+          می‌کنم.
+        </label>
+      )}
       <div className="flex gap-2">
         <Button
           type="submit"
           size="sm"
           aria-label="ذخیره تخصیص سال مالی"
           title="ذخیره تخصیص سال مالی"
-          disabled={locked}
+          disabled={locked || (newYear && !draft.createFiscalYear)}
           permission="finance.account.manage"
         >
           <Save className="size-4" />

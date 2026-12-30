@@ -1371,17 +1371,25 @@ export function TourPricingWorkspace() {
         {grid ? (
           <div className="flex flex-wrap gap-2">
             <Badge>{grid.tour.package.name}</Badge>
-            <Badge>{packageHotelNights(grid, batch)} شب</Badge>
+            <Badge>
+              {batch?.registeredHotelRates?.independent
+                ? '۷ شب اقامت · ۱ شب پرواز'
+                : packageHotelNights(grid, batch) + ' شب'}
+            </Badge>
             <Badge>
               {
                 new Set([
                   ...grid.tour.package.hotelIds,
-                  ...grid.purchaseBatches.flatMap((batch) =>
-                    batch.registeredHotelRates
-                      ? batch.registeredHotelRates.rates.flatMap((rate) =>
-                          rate.stays.map((stay) => stay.hotelId),
-                        )
-                      : batch.rows.map((row) => row.hotelId),
+                  ...grid.purchaseBatches.flatMap(
+                    (batch) =>
+                      batch.registeredHotelRates?.independent
+                        ?.flat()
+                        .map((o) => o.hotelId) ??
+                      (batch.registeredHotelRates
+                        ? batch.registeredHotelRates.rates.flatMap((rate) =>
+                            rate.stays.map((stay) => stay.hotelId),
+                          )
+                        : batch.rows.map((row) => row.hotelId)),
                   ),
                 ]).size
               }{' '}
@@ -1430,7 +1438,9 @@ export function TourPricingWorkspace() {
             <div className="flex items-center gap-2">
               <Hotel className="size-5 text-primary" />
               <h2 className="text-lg font-black">
-                قیمت فروش ترکیب‌های ثبت‌شده در رزرو
+                {batch?.registeredHotelRates?.independent
+                  ? 'ترکیب خودکار نرخ هتل‌ها'
+                  : 'قیمت فروش ترکیب‌های ثبت‌شده در رزرو'}
               </h2>
             </div>
             {!choosePurchase && grid.purchaseBatches.length > 1 && (

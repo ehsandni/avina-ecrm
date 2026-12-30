@@ -6,7 +6,12 @@ import {
 } from './room-compositions';
 import { publishedSaleTotals } from './published-sale-quote';
 import { tourStayPeriods } from '../travel/tours';
-import type { HotelStayPriceKind } from './combined-hotel-rate-packs';
+import {
+  hotelStayPriceKinds,
+  hotelStayPriceChildAges,
+  hotelStayPriceAdults,
+  type HotelStayPriceKind,
+} from './combined-hotel-rate-packs';
 
 export interface CombinedHotelPackageV1 {
   id: string;
@@ -37,7 +42,79 @@ export interface CombinedHotelQuoteV1 {
   personSale?: { currencyCode: string; amount: string }[];
   kind?: HotelStayPriceKind;
 }
+export interface IndependentStayOption extends Omit<
+  CombinedHotelStayV1,
+  'roomCode'
+> {
+  key: string;
+  rowId: string;
+  currencyCode: string;
+  prices: Partial<Record<HotelStayPriceKind, string>>;
+}
+export function independentPairRates(
+  a: IndependentStayOption,
+  b: IndependentStayOption,
+): RegisteredCombinedHotelRatesV1['rates'] {
+  if (a.currencyCode !== b.currencyCode || a.checkOut !== b.checkIn) return [];
+  const hotelGroupId = a.key + b.key;
+  return hotelStayPriceKinds.flatMap((kind, i) => {
+    const first = a.prices[kind],
+      second = b.prices[kind];
+    if (
+      !first ||
+      !second ||
+      (!['DBL', 'SNG'].includes(kind) && (!a.prices.DBL || !b.prices.DBL))
+    )
+      return [];
+    const currencyCode = a.currencyCode;
+    const total = publishedSaleTotals([
+      {
+        prices: [
+          { currencyCode, amount: first },
+          { currencyCode, amount: second },
+        ],
+      },
+    ])[0]!.amount;
+    return [
+      {
+        id: hotelGroupId + i,
+        hotelGroupId,
+        kind,
+        currencyCode,
+        total,
+        stays: [a, b].map(
+          ({
+            hotelId,
+            hotelName,
+            cityId,
+            cityName,
+            checkIn,
+            checkOut,
+            roomTypeId,
+            roomTypeName,
+          }) => ({
+            hotelId,
+            hotelName,
+            cityId,
+            ...(cityName ? { cityName } : {}),
+            checkIn,
+            checkOut,
+            roomTypeId,
+            roomTypeName,
+            roomCode: packageRoomCode({
+              roomTypeId,
+              adults: hotelStayPriceAdults[kind],
+              childAges: hotelStayPriceChildAges(kind),
+              board: '',
+            }),
+          }),
+        ),
+      },
+    ];
+  });
+}
 export interface RegisteredCombinedHotelRatesV1 {
+  independent?: [IndependentStayOption[], IndependentStayOption[]];
   version: number;
   rates: {
     id: string;
@@ -72,6 +149,25 @@ function quoteRegisteredHotelRates(
   )?.registeredHotelRates;
   if (!source) throw Error('بستهٔ نرخ ترکیبی برای این نوبت معتبر نیست.');
   const byId = new Map(source.rates.map((rate) => [rate.id, rate]));
+  const sources = new Map<string, CombinedHotelPackageV1['rooms']>();
+  if (source.independent) {
+    const [first, second] = source.independent;
+    for (const id of new Set(input.map((item) => item?.id?.slice(0, 40)))) {
+      const a = first.find((o) => o.key === id?.slice(0, 20)),
+        b = second.find((o) => o.key === id?.slice(20));
+      if (!a || !b) continue;
+      for (const rate of independentPairRates(a, b)) {
+        byId.set(rate.id, rate);
+        sources.set(
+          rate.id,
+          rate.stays.map((stay, i) => ({
+            rateId: i ? b.rowId : a.rowId,
+            roomCode: stay.roomCode,
+          })),
+        );
+      }
+    }
+  }
   const used = new Set<string>();
   const selectedRates = input.map((definition) => {
     const ref = definition?.registeredRate;
@@ -84,7 +180,7 @@ function quoteRegisteredHotelRates(
       definition.id !== rate.id ||
       used.has(rate.id) ||
       !Array.isArray(definition.rooms) ||
-      definition.rooms.length
+      (!sources.has(rate.id) && definition.rooms.length)
     )
       throw Error('بستهٔ نرخ ترکیبی تغییر کرده است. آن را دوباره انتخاب کنید.');
     used.add(rate.id);
@@ -102,7 +198,14 @@ function quoteRegisteredHotelRates(
           !/^\d+$/.test(sales[0].amount)))
     )
       throw Error('قیمت مشترک و ارز ترکیب را بررسی کنید.');
-    return { definition, rate, purchase, sale: sales ?? purchase };
+    return {
+      definition: sources.has(rate.id)
+        ? { ...definition, rooms: sources.get(rate.id)! }
+        : definition,
+      rate,
+      purchase,
+      sale: sales ?? purchase,
+    };
   });
   const doubles = new Map(
     selectedRates

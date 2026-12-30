@@ -7,6 +7,7 @@ import {
   initialReceiptAccount,
   receiptAccountLabel,
   declaredReceiptAccountLabel,
+  receiptReviewMessage,
 } from './receipt-account';
 const item = {
   branchReference: 'branch',
@@ -66,4 +67,26 @@ it('shows the registered title, bank and masked identifier instead of only curre
       maskedIdentifier: null,
     }),
   ).toBe('Cash desk');
+});
+
+it('distinguishes contract cancellation from voiding the money received', () => {
+  const receiptContext = {
+    customerId: 'customer',
+    contractCancelled: true,
+    paymentReference: 'BANK-001',
+  };
+  expect(receiptReviewMessage(item)).toBeNull();
+  expect(
+    receiptReviewMessage({
+      ...item,
+      receiptContext,
+      status: 'RECEIPT_CONFIRMED',
+    }),
+  ).toContain('تطبیق');
+  expect(
+    receiptReviewMessage({ ...item, receiptContext, status: 'RECEIPT_VOIDED' }),
+  ).toContain('باطل شده');
+  expect(
+    receiptReviewMessage({ ...item, receiptContext, status: 'CANCELLED' }),
+  ).toContain('تأیید این درخواست');
 });

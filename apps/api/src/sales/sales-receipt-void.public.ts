@@ -8,6 +8,13 @@ export const voidedSalesReceiptEvent = Prisma.sql`e.source = 'SALES' AND e.kind 
   WHERE p.id = e."recordId" AND p.status = 'FINANCE_VOIDED'
 )`;
 
+// Automatic retries must not act on a cancelled contract. A confirmed receipt
+// still belongs in the ledger review queue until Finance reconciles or voids it.
+export const cancelledContractReceiptEvent = Prisma.sql`e.source = 'SALES' AND e.kind = 'CUSTOMER_RECEIPT' AND EXISTS (
+  SELECT 1 FROM sales_contracts c
+  WHERE c.id = e."requestId" AND c.status = 'CANCELLED'
+)`;
+
 export async function voidedSalesReceiptIds(
   tx: Prisma.TransactionClient,
   branchId: string,

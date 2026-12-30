@@ -3,7 +3,12 @@ import { commonPriceGrids, periodDetails } from './multi-period-pricing';
 import type { PackageTourCostGridV1, TourDepartureV1 } from '@nora/contracts';
 import { registeredCombinedHotelBatch } from './registered-combined-hotel-rates';
 import { CombinedHotelRatePacksService } from '../reservations/combined-hotel-rate-packs';
-import { ticketCalendarDate, tourStayPeriods } from '@nora/contracts';
+import {
+  ticketCalendarDate,
+  tourStayPeriods,
+  hotelStayPriceKinds,
+  type IndependentStayOption,
+} from '@nora/contracts';
 import { Optional } from '@nestjs/common';
 import { MasterTravelDirectory } from '../master-data/master-travel-directory';
 import { isOptionalOperationReason } from '@nora/contracts';
@@ -362,6 +367,144 @@ export class PackagePricingService {
         return coverage(b) - coverage(a);
       }),
     ];
+    const cities = tour.package.details?.destinations;
+    if (
+      !purchaseBatches.length &&
+      tour.package.details?.isCombined &&
+      cities?.length === 2 &&
+      this.directory &&
+      tour.outbound?.arrivalAt &&
+      !tour.priceGroupId
+    ) {
+      const first = tour.outbound.destinationId,
+        second = cities.find((c) => c.cityId !== first)?.cityId;
+      const arrival = ticketCalendarDate(tour.outbound.arrivalAt);
+      if (
+        second &&
+        cities.some((c) => c.cityId === first) &&
+        Date.parse(arrival) - Date.parse(tour.startsOn) === 86400000 &&
+        Date.parse(tour.endsOn) - Date.parse(arrival) === 7 * 86400000 &&
+        cities.every(
+          (c) => c.nights == null || c.nights === (c.cityId === first ? 4 : 3),
+        )
+      ) {
+        const names = await this.directory.hotelRatePeriodCityNames([
+          first,
+          second,
+        ]);
+        const city = (id: string) => names.find((c) => c.id === id)?.name ?? '';
+        if (
+          /کوالا|kuala/i.test(city(first)) &&
+          /سنگاپور|singapore/i.test(city(second))
+        ) {
+          const split = new Date(Date.parse(arrival) + 4 * 86400000)
+            .toISOString()
+            .slice(0, 10);
+          const options = async (
+            cityId: string,
+            checkIn: string,
+            checkOut: string,
+            nights: number,
+          ) => {
+            const batches = await this.hotelPurchases.forTour(
+              tour.branchId,
+              [],
+              checkIn,
+              checkOut,
+              undefined,
+              cityId,
+              true,
+              true,
+            );
+            const choices: IndependentStayOption[] = [];
+            for (const b of batches) {
+              if (
+                b.flexibleNights !== nights ||
+                b.cityId !== cityId ||
+                b.branchId !== tour.branchId ||
+                (b.tourDepartureId && b.tourDepartureId !== tour.id)
+              )
+                continue;
+              for (const row of b.rows)
+                for (const room of row.roomRates ?? []) {
+                  const prices: IndependentStayOption['prices'] = {};
+                  const currencyCode = row.currencyCode ?? b.currencyCode;
+                  for (const kind of hotelStayPriceKinds) {
+                    const matches = room.occupancyRates?.filter(
+                      (r) =>
+                        r.amountBasis === 'PERSON_STAY' &&
+                        r.exactStay &&
+                        r.startsOn === checkIn &&
+                        r.endsOnExclusive === checkOut &&
+                        r.composition === kind &&
+                        r.currencyCode === currencyCode,
+                    );
+                    if (matches?.length === 1)
+                      prices[kind] = matches[0]!.amount;
+                  }
+                  if (!Number(prices.DBL) && !Number(prices.SNG)) continue;
+                  const key = createHash('sha256')
+                    .update(
+                      JSON.stringify([
+                        b.id,
+                        row.id,
+                        room.roomTypeId,
+                        prices,
+                        currencyCode,
+                        checkIn,
+                        checkOut,
+                      ]),
+                    )
+                    .digest('hex')
+                    .slice(0, 20);
+                  choices.push({
+                    key,
+                    rowId: row.id,
+                    cityId,
+                    cityName: city(cityId),
+                    checkIn,
+                    checkOut,
+                    hotelId: row.hotelId,
+                    hotelName: row.hotelName,
+                    roomTypeId: room.roomTypeId,
+                    roomTypeName: room.roomTypeName,
+                    currencyCode,
+                    prices,
+                  });
+                }
+            }
+            return {
+              choices,
+              anchor: batches.find((b) =>
+                b.rows.some((r) => r.id === choices[0]?.rowId),
+              ),
+            };
+          };
+          const [a, b] = await Promise.all([
+            options(first, arrival, split, 4),
+            options(second, split, tour.endsOn, 3),
+          ]);
+          if (a.anchor && b.anchor)
+            purchaseBatches.push({
+              id: a.anchor.id,
+              branchId: tour.branchId,
+              method: 'STAY',
+              version: 1,
+              observedAt: a.anchor.observedAt,
+              cityId: first,
+              currencyCode: a.anchor.currencyCode,
+              checkIn: arrival,
+              checkOut: tour.endsOn,
+              rows: [],
+              registeredHotelRates: {
+                version: 1,
+                rates: [],
+                independent: [a.choices, b.choices],
+              },
+            });
+        }
+      }
+    }
     const stays = scheduledStays;
     const cityNames = this.directory
       ? await this.directory.hotelRatePeriodCityNames(

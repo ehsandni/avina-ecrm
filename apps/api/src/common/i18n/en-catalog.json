@@ -1,4 +1,11 @@
 {
+  "اجرای فرمان آزمایشی در دفتر حسابداری مجاز نیست. از پایگاه آزمایشی جداگانه استفاده کنید.": "Test commands cannot run in an accounting book. Use an isolated test database.",
+  "نوع تفصیلی آزمایشی برای عملیات دفتر قابل انتخاب نیست.": "A test detail type cannot be selected for ledger operations.",
+  "این کد برای آزمون خودکار رزرو شده است.": "This code is reserved for automated tests.",
+  "دوره آزمایشی نمی‌تواند پیش‌فرض دفتر باشد.": "A test period cannot be the default for this ledger.",
+  "این سال مالی تعریف نشده است. ابتدا ایجاد سال جدید را تأیید کنید.": "This fiscal year does not exist. Confirm creation of a new year first.",
+  "تغییر تخصیص دوره آزمایشی مجاز نیست.": "A test period allocation cannot be changed.",
+  "ثبت دریافت جدید برای قرارداد لغوشده مجاز نیست.": "A cancelled contract cannot accept a new receipt.",
   "نرخ جدید هتل‌ها ثبت شد. تغییرات را در بخش بستن پکیج بررسی کنید.": "New hotel rates saved. Review the changes in package pricing.",
   "نرخ خرید هتل به‌روز شد": "Hotel purchase rate updated",
   "ارسال کد ورود انجام نشد. یک دقیقه دیگر تلاش کنید.": "Could not send the sign-in code. Try again in one minute.",

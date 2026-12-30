@@ -281,10 +281,13 @@ function JournalPanel({
                           </p>
                         </td>
                         <td className="p-3" colSpan={3}>
-                          {i === 2 &&
-                          item.purchaseReview &&
-                          item.status === 'APPROVED' &&
-                          item.fiscalBucket !== 'CARRY_FORWARD' ? (
+                          {item.receiptContext?.contractCancelled &&
+                          (i === 0 || i === 2) ? (
+                            'قرارداد لغو شده است و در دوره انتخابی رویدادی برای این مرحله وجود ندارد.'
+                          ) : i === 2 &&
+                            item.purchaseReview &&
+                            item.status === 'APPROVED' &&
+                            item.fiscalBucket !== 'CARRY_FORWARD' ? (
                             <Button
                               type="button"
                               variant="outline"
@@ -311,9 +314,15 @@ function JournalPanel({
                     const missingRule = e.lastError?.includes(
                       'قاعده مصوب برای این رویداد تنظیم نشده',
                     );
-                    const errorText = missingRule
-                      ? 'قاعده خودکار تعریف نشده است. می‌توانید سند را دستی تنظیم کنید.'
-                      : e.lastError;
+                    const held =
+                      item.receiptContext?.contractCancelled &&
+                      e.kind === 'CUSTOMER_RECEIPT' &&
+                      e.source === 'SALES';
+                    const errorText = held
+                      ? 'قرارداد لغو شده است. پیش از صدور دستی سند، واریز را بررسی کنید.'
+                      : missingRule
+                        ? 'قاعده خودکار تعریف نشده است. می‌توانید سند را دستی تنظیم کنید.'
+                        : e.lastError;
                     const shared = sales && e.source === 'TICKET';
                     return (
                       <tr

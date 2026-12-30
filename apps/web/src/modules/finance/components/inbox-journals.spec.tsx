@@ -126,3 +126,27 @@ it('explains refresh and distinguishes a receipt from an absent sale', () => {
   expect(html.match(/تنظیم و ایجاد سند/g)).toHaveLength(1);
   expect(html).toContain('reports?bookId=book&amp;daily=inbox#daily-posting');
 });
+
+it('keeps cancelled receipts visible without suggesting a missing sale or a purchase confirmation', () => {
+  const target = {
+    ...item,
+    receiptContext: {
+      customerId: 'customer',
+      contractCancelled: true,
+      paymentReference: 'R-1',
+    },
+  };
+  const entry = {
+    ...ticket,
+    kind: 'CUSTOMER_RECEIPT',
+    source: 'SALES',
+    lastError: 'قاعده مصوب برای این رویداد تنظیم نشده است.',
+  };
+  const html = render([entry], target);
+  expect(html).toContain('پیش از صدور دستی سند');
+  expect(html).not.toContain('تأیید خرید را بررسی کنید');
+  expect(html).not.toContain('قاعده خودکار تعریف نشده است');
+  const voided = render([{ ...entry, voided: true }], target);
+  expect(voided).toContain('باطل‌شده');
+  expect(voided).not.toContain('پیش از صدور دستی سند');
+});

@@ -16,7 +16,7 @@ describe('daily releases', () => {
     const tour = {
       id: 'a',
       version: 2,
-      package: { name: 'A' },
+      package: { name: 'A', definition: { destinationId: 'city' } },
       startsOn: new Date('2027-01-03'),
       endsOn: new Date('2027-01-10'),
       pricingDrafts: [
@@ -39,13 +39,19 @@ describe('daily releases', () => {
         },
       ],
     };
-    const findMany = vi
-      .fn()
-      .mockResolvedValue([
-        { ...tour, version: 3 },
-        { ...tour, id: 'b', excelPriceVersions: [] },
-        tour,
-      ]);
+    const findMany = vi.fn().mockResolvedValue([
+      { ...tour, version: 3 },
+      {
+        ...tour,
+        id: 'b',
+        package: {
+          name: 'تور آنتالیا',
+          definition: { destinationId: 'other' },
+        },
+        excelPriceVersions: [],
+      },
+      tour,
+    ]);
     const controller = new DailySalesController(
       {
         client: {
@@ -56,9 +62,17 @@ describe('daily releases', () => {
       {} as never,
       {} as never,
       {} as never,
+      {
+        hotelRatePeriodCityNames: async ([id]: string[]) => [
+          { id, name: id === 'city' ? 'آنتالیا' : 'استانبول' },
+        ],
+      } as never,
     );
     const req = { actor: { branchIds: ['allowed'] } } as never;
     const result = await controller.list(req, '2026-12-29');
+    expect(result).toMatchObject({
+      data: [{ antalyaBanner: true }, { antalyaBanner: false }],
+    });
     expect(findMany.mock.calls[0]?.[0].where.branchId).toEqual({
       in: ['allowed'],
     });

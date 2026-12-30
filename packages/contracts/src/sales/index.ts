@@ -524,6 +524,7 @@ export interface SalesFinanceSubmissionV1 {
 }
 
 export interface SalesFinanceInboxPaymentV1 {
+  contractCancelled?: boolean;
   confirmedAt?: string | null;
   checkCustody?: 'COLLECTION' | 'GUARANTEE';
   financeConfirmed?: boolean;

@@ -493,7 +493,7 @@ $('cards').addEventListener('input',e=>{
 $('excel').addEventListener('change',e=>importFile(e.target.files[0]));$('sheet').addEventListener('change',()=>{if(/\.docx$/i.test(state.fileName))return;try{applyData(PKJ.parse(state.bytes,{sheetName:$('sheet').value,fileName:state.fileName}));}catch(e){state.data=null;message(e.message,true);render();}});$('templateCountry').addEventListener('change',()=>{state.templatePinned=true;selectTemplate(syncTemplateOptions($('templateCountry').value));});$('template').addEventListener('change',()=>{state.templatePinned=true;selectTemplate($('template').value);});
 for(const t of ['dragover','dragenter'])$('dropzone').addEventListener(t,e=>{e.preventDefault();$('dropzone').classList.add('drag');});for(const t of ['dragleave','drop'])$('dropzone').addEventListener(t,e=>{e.preventDefault();$('dropzone').classList.remove('drag');if(t==='drop')importFile(e.dataTransfer.files[0]);});
 for(const key of ['title','date','duration','stays','infantLabel','infantValue','infantUnit','unit','perPage','notes','adjustments','services','fontSize','tableColor'])$(key).addEventListener('input',render);$('showLayers').addEventListener('change',render);$('resetStyle').addEventListener('click',()=>selectTemplate($('template').value));$('reference').addEventListener('click',()=>{state.reference=!state.reference;$('reference').textContent=state.reference?'بازگشت به پکیج':'نمایش مرجع';render();});let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(render,150);});
-function download(blob,name){if(window.RubiMobileOutput?.open([{blob,name}]))return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+function download(blob,name,direct=false){if(!direct&&window.RubiMobileOutput?.open([{blob,name}]))return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 async function capturePackage(type, stage, name, scale, publish) {
  const p=profile(), pages=[...$('pages').querySelectorAll('.package-page')];
  const pdf=type==='pdf'?new jspdf.jsPDF({unit:'pt',format:[p.width*.75,parseFloat(pages[0].style.height)*.75],orientation:parseFloat(pages[0].style.height)<p.width?'landscape':'portrait',compress:true}):null;
@@ -566,15 +566,22 @@ window.PackageDailyPublisher?.register('png',()=>exportPackage('png',true));
 window.PackagePricingBridge?.connect(d=>{const importId=++state.importId;window.PackageAirlineLogo.prepare(d).then(data=>{if(importId!==state.importId)return;applyData(data);window.BannerEditor?.importPricing(data);if(data.saleTableOnly&&!data.tableOutput&&!window.ComboBanner?.active)void window.PackageGeneratorModeLoader?.showBanner();});},error=>{state.importId++;state.data=null;state.cards={};state.reference=false;render();message(error.message||'فایل قابل خواندن نیست.',true);});
 
 // A fresh same-origin frame per file keeps the editor's active selection untouched.
-if(window.parent!==window && new URLSearchParams(location.search).get('v')==='daily-1229'){
+if(window.parent!==window && ['daily-1229','daily-antalya-1230'].includes(new URLSearchParams(location.search).get('v'))){
  let started=false;
  window.addEventListener('message',async event=>{
   if(started||event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='daily-output')return;
   const {kind,data}=event.data;
-  if(!['excel','niyayesh','jahan'].includes(kind))return;
+  if(!['excel','niyayesh','jahan','unbranded'].includes(kind))return;
   started=true;
   try{
    const normalized=window.PackagePricingBridge.normalize(data);
+   if(kind==='unbranded'){
+    if(normalized.template!=='antalya-niyayesh')throw Error('destination');
+    const {exportAntalya}=await import('./antalya-unbranded.js');
+    const {blob,name}=await exportAntalya(normalized);
+    // The daily frame is offscreen and removed after reporting success.
+    download(blob,name,true);reportPackageExport('package',true);return;
+   }
    if(kind==='excel'){
     CharterExport.save(normalized.groups,normalized.cards,'ISO',normalized.exportDetails);
     reportPackageExport('charter',true);return;

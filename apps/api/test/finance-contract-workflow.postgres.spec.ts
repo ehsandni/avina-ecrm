@@ -1,3 +1,5 @@
+import { FinancialEventDispatcher } from '../src/finance/accounting/financial-event-dispatcher';
+import { voidSalesReceipt } from '../src/finance/operations/void-sales-receipt';
 import { FinanceInboxService } from '../src/finance/finance-inbox.service';
 import { SalesService } from '../src/sales/sales.service';
 import { decidePurchase } from '../src/finance/operations/purchase-review';
@@ -798,6 +800,119 @@ describe.skipIf(!url)('Phase 03 on disposable PostgreSQL', () => {
     expect(balance(customer)).toBe('500000000');
     expect(balance(notes)).toBe('0');
   }, 120000);
+  it('holds a cancelled contract receipt for review without losing the payment or retrying automatic posting', async () => {
+    const sale = await contract();
+    const cash = await receipt(sale.id, '1');
+    // Reproduce an event owned by the legacy dispatcher, not a daily reservation.
+    const eventId = await run(() =>
+      db.$transaction(async (tx) => {
+        await tx.accountingPostingPolicy.update({
+          where: { bookId: book },
+          data: { enabled: false },
+        });
+        const id = await recordFinancialEvent(tx, {
+          source: 'SALES',
+          recordId: cash.id,
+          requestId: sale.id,
+          kind: 'CUSTOMER_RECEIPT',
+          branchId: branch,
+          actorId: user,
+          occurredAt: cash.financeConfirmedAt!,
+          currency: 'IRR',
+          amount: '1',
+          settlementAccountId: accountId,
+        });
+        await tx.accountingPostingPolicy.update({
+          where: { bookId: book },
+          data: { enabled: true },
+        });
+        return id;
+      }),
+    );
+    const database = { client: db } as never;
+    const repo = new SalesRepository(database);
+    const worker = new FinancialEventDispatcher(
+      database,
+      {} as never,
+      {} as never,
+    );
+    const selected = vi
+      .spyOn(
+        worker as unknown as {
+          dispatchEvents: (events: { id: string }[]) => Promise<void>;
+        },
+        'dispatchEvents',
+      )
+      .mockResolvedValue(undefined);
+    await worker.tick({ requestId: sale.id });
+    expect(selected).toHaveBeenLastCalledWith([
+      expect.objectContaining({ id: eventId }),
+    ]);
+    await db.salesContract.update({
+      where: { id: sale.id },
+      data: { status: 'CANCELLED', cancelledAt: new Date() },
+    });
+    await worker.tick({ requestId: sale.id });
+    expect(selected).toHaveBeenLastCalledWith([]);
+    const sales = new SalesService(repo, {} as never, {} as never);
+    expect(
+      (await sales.financeInbox(actor, true)).find(
+        (row) => row.paymentId === cash.id,
+      ),
+    ).toMatchObject({
+      contractCancelled: true,
+      financeConfirmed: true,
+      financeVoided: false,
+    });
+    const extra = await db.salesContractPaymentEntry.create({
+      data: {
+        contractId: sale.id,
+        amount: '1',
+        currencyCode: 'IRR',
+        method: 'CASH',
+        status: 'PENDING_FINANCE_CONFIRMATION',
+        dueAt: new Date(),
+        createdByUserId: user,
+        idempotencyKey: randomUUID(),
+        requestFingerprint: 'c'.repeat(64),
+      },
+    });
+    await expect(
+      repo.applyFinanceConfirmation({
+        paymentId: extra.id,
+        contractId: sale.id,
+        financePaymentReference: 'SYNTHETIC',
+        financeConfirmationId: randomUUID(),
+        receiptAccountId: accountId,
+        confirmedAt: new Date().toISOString(),
+      }),
+    ).rejects.toThrow('قرارداد لغوشده');
+    const preview = await voidSalesReceipt(
+      database,
+      actor,
+      {},
+      sale.id,
+      cash.id,
+    );
+    if (!('version' in preview)) throw new Error('Expected receipt preview');
+    expect(preview.blocker).toBeNull();
+    await voidSalesReceipt(database, actor, {}, sale.id, cash.id, {
+      version: preview.version,
+      reason: 'Synthetic receipt without funds',
+    });
+    expect(
+      (await sales.financeInbox(actor, true)).find(
+        (row) => row.paymentId === cash.id,
+      ),
+    ).toMatchObject({
+      contractCancelled: true,
+      financeConfirmed: false,
+      financeVoided: true,
+    });
+    expect(
+      await db.financeAccountingEvent.findUnique({ where: { id: eventId } }),
+    ).toMatchObject({ journalId: null });
+  });
   it('reports the contract balance separately for each original currency', async () => {
     const sale = await contract();
     await db.salesContractPriceComponent.create({

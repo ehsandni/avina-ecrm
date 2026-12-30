@@ -1,3 +1,8 @@
+import {
+  assertOperationalCommand,
+  assertOperationalTypes,
+  legacyFixtures,
+} from './accounting-fixtures';
 import { shareDetail } from './shared-details.public';
 import {
   inboxEventFilter,
@@ -682,6 +687,7 @@ export class AccountingService {
           templates,
           subsidiaryMappings,
           detailConversions,
+          fixtures,
         ] = await Promise.all([
           tx.accountingPeriod.findMany({
             where: { bookId: id },
@@ -732,19 +738,35 @@ export class AccountingService {
             where: { bookId: id },
             orderBy: { date: 'desc' },
           }),
+          legacyFixtures(tx, id),
         ]);
+        const testYears = new Set(
+          periods
+            .filter(
+              (row) =>
+                !row.isDefault &&
+                fixtures.periods.get(row.id) === row.fiscalYearId,
+            )
+            .map((row) => row.fiscalYearId),
+        );
         return {
           book,
           periods,
           accounts,
           details,
-          configurations: configurations.filter(
-            (row) =>
-              row.kind !== 'posting-batches' ||
-              !this.fiscal?.current() ||
-              (row.attributes as Record<string, unknown>)?.periodId ===
-                this.fiscal.current()?.period?.id,
-          ),
+          configurations: configurations
+            .filter(
+              (row) =>
+                row.kind !== 'posting-batches' ||
+                !this.fiscal?.current() ||
+                (row.attributes as Record<string, unknown>)?.periodId ===
+                  this.fiscal.current()?.period?.id,
+            )
+            .map((row) =>
+              fixtures.types.has(row.id) || testYears.has(row.id)
+                ? { ...row, testFixture: true }
+                : row,
+            ),
           fxRates,
           accountGroups,
           detailGroups,
@@ -1577,6 +1599,7 @@ export class AccountingService {
     const c = v.object(body) as unknown as AccountingCommandV1;
     const key = v.text(c.key, 100, true),
       p = v.object(c.payload);
+    assertOperationalCommand(key);
     const hash = createHash('sha256')
       .update(
         JSON.stringify(
@@ -4259,6 +4282,12 @@ export class AccountingService {
         if (existing.kind !== kind) v.invalid('نوع رکورد قابل تغییر نیست.');
       }
       const requestedCode = v.text(p.code, 40);
+      if (
+        kind === 'detail-types' &&
+        requestedCode !== existing?.code &&
+        /^QA[0-9]+$/i.test(requestedCode)
+      )
+        v.rule('این کد برای آزمون خودکار رزرو شده است.');
       const financeProfile = financeCodingProfile(existing?.code);
       if (
         (financeCodingProfile(requestedCode) &&
@@ -4501,6 +4530,8 @@ export class AccountingService {
         const parentTypeId = v.uuid(attributes.parentTypeId, true);
         if (attributes.enforceParent === true && !parentTypeId)
           v.rule('نوع تفصیلی پدر لازم است.');
+        if (parentTypeId)
+          await assertOperationalTypes(tx, bookId, [parentTypeId]);
         let cursor = parentTypeId;
         const seen = new Set([id]);
         while (cursor) {
@@ -4637,6 +4668,8 @@ export class AccountingService {
         v.rule(
           'سال مالی باید ابتدا با تاریخ شروع و پایان به دفتر شرکت تخصیص داده شود.',
         );
+      if (p.isDefault && (await legacyFixtures(tx, bookId)).periods.has(id))
+        v.rule('دوره آزمایشی نمی‌تواند پیش‌فرض دفتر باشد.');
       if (!p.isDefault && !period.isDefault)
         v.rule('این سال مالی پیش‌فرض شرکت نیست.');
       await tx.accountingPeriod.updateMany({
@@ -4709,6 +4742,10 @@ export class AccountingService {
           (!existingYear.active || (hasTitle && existingYear.title !== title))
         )
           v.rule('این سال با مشخصات دیگری ثبت شده است.');
+        if (!existingYear && p.createFiscalYear !== true)
+          v.rule(
+            'این سال مالی تعریف نشده است. ابتدا ایجاد سال جدید را تأیید کنید.',
+          );
         const createdYear =
           existingYear ??
           (await tx.accountingConfiguration.create({
@@ -4729,6 +4766,8 @@ export class AccountingService {
       if (!existing && expected !== undefined) throw new NotFoundException();
       if (existing) {
         this.version(existing.version, expected);
+        if ((await legacyFixtures(tx, bookId)).periods.has(id))
+          v.rule('تغییر تخصیص دوره آزمایشی مجاز نیست.');
         if (
           existing.status !== 'OPEN' ||
           (await this.allocationHasReferences(tx, bookId, id))
@@ -4858,6 +4897,11 @@ export class AccountingService {
           ...(Array.isArray(oldIds) ? oldIds : []),
           ...(oldLegacyId ? [String(oldLegacyId)] : []),
         ];
+        await assertOperationalTypes(
+          tx,
+          bookId,
+          requestedIds.filter((id) => !retainedIds.includes(id)),
+        );
         if (
           requestedIds.length &&
           (await tx.accountingConfiguration.count({
@@ -4913,6 +4957,7 @@ export class AccountingService {
         where: { id: typeId, bookId, kind: 'detail-types', active: true },
       });
       if (!detailType) v.rule('نوع تفصیلی معتبر انتخاب کنید.');
+      await assertOperationalTypes(tx, bookId, [typeId]);
       const typeAttrs = v.attributes(detailType.attributes),
         detailAttrs = v.attributes(p.attributes);
       const bankDetail =

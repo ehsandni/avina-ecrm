@@ -56,20 +56,21 @@ export function inboxBasis(item: FinanceInboxItemV1): Basis | undefined {
     amounts: item.saleReview?.totals ?? (item.amount ? [item.amount] : []),
     party: item.partyDisplaySnapshot,
     state:
-      item.status === 'CLOSED'
+      item.status === 'CLOSED' ||
+      item.status === 'RECEIPT_VOIDED' ||
+      (item.receiptContext && item.status === 'CANCELLED')
         ? 'ARCHIVED'
-        : [
-              'REJECTED',
-              'CORRECTION_REQUIRED',
-              'CANCELLED',
-              'RECEIPT_VOIDED',
-            ].includes(item.status)
+        : item.receiptContext?.contractCancelled
           ? 'CORRECTION'
-          : !accepted
-            ? 'UNREVIEWED'
-            : !bookId
-              ? 'NEEDS_CONFIGURATION'
-              : 'REVIEW_POSTING',
+          : ['REJECTED', 'CORRECTION_REQUIRED', 'CANCELLED'].includes(
+                item.status,
+              )
+            ? 'CORRECTION'
+            : !accepted
+              ? 'UNREVIEWED'
+              : !bookId
+                ? 'NEEDS_CONFIGURATION'
+                : 'REVIEW_POSTING',
     effects: [],
   };
 }
@@ -131,7 +132,15 @@ export function accountingBasis(
   );
   const states = new Set<Basis['state']>();
   for (const e of exact)
-    if (!e.journalId) states.add(e.lastError ? 'ERROR' : 'PENDING');
+    if (!e.journalId) {
+      // A stale dispatch error must not reopen an archived receipt or override review.
+      if (
+        basis.type === 'RECEIPT' &&
+        (basis.state === 'ARCHIVED' || basis.state === 'CORRECTION')
+      )
+        continue;
+      states.add(e.lastError ? 'ERROR' : 'PENDING');
+    }
   for (const j of native)
     states.add(
       j.status === 'POSTED'

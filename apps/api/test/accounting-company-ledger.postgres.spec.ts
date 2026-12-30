@@ -173,6 +173,7 @@ describe.skipIf(!url)('company ledgers on isolated PostgreSQL', () => {
       where: { legalEntityId: companyA.id },
     });
     const payload = {
+      createFiscalYear: true,
       fiscalYearCode: '1405',
       fiscalYearTitle: 'سال مالی ۱۴۰۵',
       startDate: '2026-03-21',
@@ -192,6 +193,7 @@ describe.skipIf(!url)('company ledgers on isolated PostgreSQL', () => {
     await expect(
       command(book.id, 'save-period', {
         ...payload,
+        createFiscalYear: true,
         fiscalYearCode: '1406',
         fiscalYearTitle: 'Overlap',
       }),
@@ -339,6 +341,7 @@ describe.skipIf(!url)('company ledgers on isolated PostgreSQL', () => {
       ).title,
     ).toBe('Existing year title');
     const next = (await command(book.id, 'save-period', {
+      createFiscalYear: true,
       fiscalYearCode: '٢٠٣١',
       startDate: '2031-01-01',
       endDate: '2031-12-31',
@@ -350,6 +353,7 @@ describe.skipIf(!url)('company ledgers on isolated PostgreSQL', () => {
     ).toMatchObject({ code: '2031', title: '2031' });
     await expect(
       command(book.id, 'save-period', {
+        createFiscalYear: true,
         fiscalYearCode: '2032',
         startDate: '2032-12-31',
         endDate: '2032-01-01',
@@ -372,6 +376,7 @@ describe.skipIf(!url)('company ledgers on isolated PostgreSQL', () => {
       'save-period',
       {
         id: next.id,
+        createFiscalYear: true,
         fiscalYearCode: '2033',
         startDate: '2033-01-01',
         endDate: '2033-12-31',
@@ -389,6 +394,7 @@ describe.skipIf(!url)('company ledgers on isolated PostgreSQL', () => {
       where: { legalEntityId: companyA.id },
     });
     const row = (await command(book.id, 'save-period', {
+      createFiscalYear: true,
       fiscalYearCode: '2034',
       startDate: '2034-01-01',
       endDate: '2034-12-31',
@@ -455,6 +461,7 @@ describe.skipIf(!url)('company ledgers on isolated PostgreSQL', () => {
         'save-period',
         {
           id: row.id,
+          createFiscalYear: true,
           fiscalYearCode: '2035',
           startDate: '2035-01-01',
           endDate: '2035-12-31',
@@ -468,6 +475,7 @@ describe.skipIf(!url)('company ledgers on isolated PostgreSQL', () => {
       }),
     ).toBe(0);
     const reused = (await command(book.id, 'save-period', {
+      createFiscalYear: true,
       fiscalYearCode: '2034',
       startDate: '2034-01-01',
       endDate: '2034-12-31',
@@ -633,6 +641,7 @@ describe.skipIf(!url)('company ledgers on isolated PostgreSQL', () => {
     });
     const allocate = async (year: string) =>
       (await command(book.id, 'save-period', {
+        createFiscalYear: true,
         fiscalYearCode: year,
         startDate: `${year}-01-01`,
         endDate: `${year}-12-31`,
@@ -714,6 +723,7 @@ describe.skipIf(!url)('company ledgers on isolated PostgreSQL', () => {
         'save-period',
         {
           id: history.id,
+          createFiscalYear: true,
           fiscalYearCode: '2037',
           startDate: '2037-02-01',
           endDate: '2037-12-31',

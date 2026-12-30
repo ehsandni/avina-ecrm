@@ -16,6 +16,7 @@ const downloads = [
   ['excel', 'خروجی اکسل'],
   ['niyayesh', 'بنر نیایش'],
   ['jahan', 'بنر جهان باستان'],
+  ['unbranded', 'بنر بدون لوگو'],
 ] as const;
 const time = new Intl.DateTimeFormat('fa-IR', {
   timeZone: 'Asia/Tehran',
@@ -102,7 +103,7 @@ export function WorkbenchDailyPackages() {
             { type: 'daily-output', kind: job.kind, data },
             location.origin,
           );
-        frame.src = '/package-generator/index.html?v=daily-1229';
+        frame.src = '/package-generator/index.html?v=daily-antalya-1230';
         document.body.appendChild(frame);
       })
       .catch(() => finish(false));
@@ -162,7 +163,7 @@ export function WorkbenchDailyPackages() {
         </Button>
       </header>
       {error && <Alert tone="error" title="پکیج‌های روز" description={error} />}
-      <div className="hidden border-y bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-600 xl:grid xl:grid-cols-[minmax(0,1fr)_140px_90px_100px_410px]">
+      <div className="hidden border-y bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-600 xl:grid xl:grid-cols-[minmax(0,1fr)_140px_90px_100px_minmax(410px,510px)]">
         <span>نام پکیج</span>
         <span>تاریخ حرکت</span>
         <span>مدت اقامت</span>
@@ -181,7 +182,7 @@ export function WorkbenchDailyPackages() {
         visible.map((row) => (
           <div
             key={row.id}
-            className="grid grid-cols-3 items-center gap-y-3 border-b px-4 py-4 text-sm xl:grid-cols-[minmax(0,1fr)_140px_90px_100px_410px]"
+            className="grid grid-cols-3 items-center gap-y-3 border-b px-4 py-4 text-sm xl:grid-cols-[minmax(0,1fr)_140px_90px_100px_minmax(410px,510px)]"
           >
             <strong className="col-span-3 flex items-center gap-2 pe-2 xl:col-span-1">
               <Plane
@@ -199,34 +200,38 @@ export function WorkbenchDailyPackages() {
               {time.format(new Date(row.publishedAt))}
             </span>
             <div className="col-span-3 flex flex-wrap gap-2 xl:col-span-1">
-              {downloads.map(([kind, label]) => (
-                <button
-                  type="button"
-                  key={kind}
-                  disabled={!!job}
-                  className={
-                    'flex items-center gap-1 rounded-lg border px-2 py-2 text-xs font-semibold hover:shadow-sm disabled:opacity-60 ' +
-                    (kind === 'excel'
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                      : kind === 'jahan'
-                        ? 'border-blue-200 text-blue-950'
-                        : 'border-blue-200 bg-blue-50 text-blue-800')
-                  }
-                  onClick={() => {
-                    setError('');
-                    setJob({ kind, row });
-                  }}
-                >
-                  {kind === 'excel' ? (
-                    <FileSpreadsheet size={16} />
-                  ) : (
-                    <Picture size={16} />
-                  )}
-                  {job?.row.id === row.id && job.kind === kind
-                    ? 'در حال ساخت…'
-                    : label}
-                </button>
-              ))}
+              {downloads
+                .filter(([kind]) => kind !== 'unbranded' || row.antalyaBanner)
+                .map(([kind, label]) => (
+                  <button
+                    type="button"
+                    key={kind}
+                    disabled={!!job}
+                    className={
+                      'flex items-center gap-1 rounded-lg border px-2 py-2 text-xs font-semibold hover:shadow-sm disabled:opacity-60 ' +
+                      (kind === 'excel'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        : kind === 'unbranded'
+                          ? 'border-teal-900 bg-teal-950 text-amber-100'
+                          : kind === 'jahan'
+                            ? 'border-blue-200 text-blue-950'
+                            : 'border-blue-200 bg-blue-50 text-blue-800')
+                    }
+                    onClick={() => {
+                      setError('');
+                      setJob({ kind, row });
+                    }}
+                  >
+                    {kind === 'excel' ? (
+                      <FileSpreadsheet size={16} />
+                    ) : (
+                      <Picture size={16} />
+                    )}
+                    {job?.row.id === row.id && job.kind === kind
+                      ? 'در حال ساخت…'
+                      : label}
+                  </button>
+                ))}
             </div>
           </div>
         ))

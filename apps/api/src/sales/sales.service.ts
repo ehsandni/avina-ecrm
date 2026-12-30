@@ -1403,6 +1403,7 @@ export class SalesService {
       financeConfirmed: row.status === 'FINANCE_CONFIRMED',
       confirmedAt: row.financeConfirmedAt?.toISOString() ?? null,
       financeVoided: row.status === 'FINANCE_VOIDED',
+      contractCancelled: row.contract.status === 'CANCELLED',
       ...(row.status === 'FINANCE_REJECTED'
         ? {
             correction: {

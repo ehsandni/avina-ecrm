@@ -1208,7 +1208,7 @@ function AccountingWorkspaceContent({ pathname }: { pathname: string }) {
                     kind: 'select' as const,
                     options: options(
                       snapshot.configurations.filter(
-                        (c) => c.kind === 'detail-types',
+                        (c) => c.kind === 'detail-types' && !c.testFixture,
                       ),
                     ),
                   },
@@ -1223,7 +1223,7 @@ function AccountingWorkspaceContent({ pathname }: { pathname: string }) {
                     kind: 'select',
                     options: options(
                       snapshot.configurations.filter(
-                        (c) => c.kind === 'detail-types',
+                        (c) => c.kind === 'detail-types' && !c.testFixture,
                       ),
                     ),
                   },
@@ -1282,7 +1282,7 @@ function AccountingWorkspaceContent({ pathname }: { pathname: string }) {
                 kind: 'select',
                 options: options(
                   snapshot.configurations.filter(
-                    (c) => c.kind === 'detail-types',
+                    (c) => c.kind === 'detail-types' && !c.testFixture,
                   ),
                 ),
               },

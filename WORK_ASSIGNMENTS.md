@@ -11,6 +11,14 @@ Owner-requested local request-card actions on the accepted preview at develop 30
 Owner-requested local preview of develop 308d3f4b1 with synthetic Workbench states. Branch codex/pc-c-workbench-demo-1230. Reserve isolated local runtime scripts under .worktrees/workbench-demo-runtime-1230, scoped preview fixtures only if needed, and this work item and project status. Preserve existing previews and colleague files. No production writes, migration edits, dependency or shared API contract changes. Use separate loopback API/Web/database and the existing production components.
 
 
+## ACCOUNTING-FIXTURE-ISOLATION / PC-D — READY
+
+Owner-requested audit after merged toast acceptance #2319. Reserve AccountingService command and snapshot, Finance fiscal context, Web ledger allocation and detail selectors, tests, scoped English catalog entries and optional AccountingConfigurationV1 provenance flag. API and Web ship together. New calendar codes via save-period require explicit creation intent. Existing allocations, year IDs and command replay retain compatibility. No live writes, migrations or dependency changes.
+
+## QA-FINANCE-1230 / PC-D — READY
+
+Owner-requested Finance receipt trace, Sales inbox projection and accounting event eligibility safeguards on codex/pc-d-qa-finance-1230. Reserve Finance receipt dispatcher and eligibility helpers, Sales finance projections, optional inbox receipt metadata in contracts, Web inbox and tests. Existing public clients keep working. No schema, permissions, dependency or migration changes.
+
 ## DETAIL-CODE-TAB-1229 / PC-D — DONE
 
 Completed and released the shared PC-B/PC-D accounting detail code suggestion, editor, focused tests, English labels and [numbering notes](docs/tasks/FIN-CODING-001.md) on `codex/pc-d-detail-code-tab-1229`. Preserved the API shape, global issuance checks and bank numbering. No migration or dependency change.
@@ -465,3 +473,14 @@ Reserve the tour price field grid alignment only. No pricing, API or schema chan
 Phone presentation, navigation, field sizing, touch targets and regression checks are complete. The shared demo includes Workbench PR #2373. PR #2376 supplied the missing English labels and document formatting from #2377. The release is Web only. No migration, dependency or schema changes. Merge and release only after successful checks.
 
 Owner-requested phone layout across all ERP Web areas on `codex/pc-c-erp-mobile-1229` from develop `407a1bb0c`. Reserve the mobile Web styles, scoped UI and layout hooks, module-local phone layouts and tests, embedded editor phone presentation, affected workflow inventory fingerprints if required, and this item's status and verification notes. Coordinate the shared 3111 preview with the Workbench thread. Preserve its edits, existing desktop and print views, approved call controls and all business logic. No data, API, schema, dependencies or permission changes. Owner requests PR to develop, merge after successful checks and a scoped Web release under the existing deployment lock.
+
+## PC-A UNBRANDED-1230
+
+Completed Antalya-only daily download UI, destination flag and unbranded renderer on codex/pc-a-unbranded-1230. No migration or dependency changes. Released.
+
+## PC-A AUTO-KL-SG
+
+Completed combined hotel quote, pricing workspace and draft anchors for flexible KL/SG stays. Optional source field on registered rates.
+
+## PC-A TOUR-NIGHTS-1230
+Pricing departure labels replace the short id with stay nights. No schema or dependency changes.

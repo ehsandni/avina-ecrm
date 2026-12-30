@@ -406,6 +406,13 @@ export type FinanceInboxCategory =
   | 'CORRECTION'
   | 'OTHER';
 export interface FinanceInboxItemV1 {
+  /** Sales declaration and current contract lifecycle. Receipt status is independent. */
+  receiptContext?: {
+    customerId: string;
+    customerDetails?: readonly { code: string; title: string }[];
+    contractCancelled: boolean;
+    paymentReference: string | null;
+  };
   reviewedAt?: string | null;
   purchaseApprovalId?: string | null;
   operationSubtype?: string;

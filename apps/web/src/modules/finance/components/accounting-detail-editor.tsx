@@ -355,7 +355,10 @@ export function AccountingDetailEditor({
     const target = customerKind
       ? type
       : types.find(
-          (t) => t.active && t.title === (kind === 'person' ? 'شخص' : 'شرکت'),
+          (t) =>
+            t.active &&
+            !t.testFixture &&
+            t.title === (kind === 'person' ? 'شخص' : 'شرکت'),
         );
     if (!target) return;
     if (target.id !== draft.typeId) selectType(target.id);
@@ -393,7 +396,7 @@ export function AccountingDetailEditor({
     { value: 'USD', label: 'دلار' },
   ];
   const parentTypes = types.filter(
-    (row) => row.id !== selected?.id && row.active,
+    (row) => row.id !== selected?.id && row.active && !row.testFixture,
   );
   const parents = (book?.details ?? []).filter(
     (row) =>
@@ -593,6 +596,13 @@ export function AccountingDetailEditor({
           });
         }}
       >
+        {isType &&
+          types.some((row) => row.id === selected?.id && row.testFixture) && (
+            <p role="status" className="text-sm text-muted-foreground">
+              این نوع تفصیلی سابقهٔ آزمایشی دارد و برای تعریف حساب تفصیلی قابل
+              انتخاب نیست.
+            </p>
+          )}
         <div
           role="tablist"
           aria-label={isType ? 'اطلاعات نوع تفصیلی' : 'اطلاعات حساب تفصیلی'}
@@ -679,6 +689,7 @@ export function AccountingDetailEditor({
                     .filter(
                       (row) =>
                         row.active &&
+                        !row.testFixture &&
                         (!selected ||
                           codingProfile ||
                           !financeCodingProfile(row.code)),

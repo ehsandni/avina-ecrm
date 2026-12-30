@@ -18,6 +18,45 @@ const event = {
   lastError: null,
 };
 describe('operational posting readiness', () => {
+  it.each([
+    ['RECEIPT_CONFIRMED', 'CORRECTION'],
+    ['RECEIPT_VOIDED', 'ARCHIVED'],
+    ['CANCELLED', 'ARCHIVED'],
+  ] as const)(
+    'does not reopen %s on a cancelled contract for an old missing rule',
+    (status, state) => {
+      const basis = inboxBasis({
+        ...item,
+        status,
+        receiptContext: {
+          customerId: 'buyer',
+          contractCancelled: true,
+          paymentReference: 'R1',
+        },
+      })!;
+      const stale = { ...event, lastError: 'No rule' };
+      expect(accountingBasis(basis, [stale], [], true).state).toBe(state);
+      expect(accountingBasis(basis, [stale], [], false).state).toBe(
+        'RESTRICTED',
+      );
+      expect(
+        accountingBasis(
+          basis,
+          [{ ...event, journalId: 'journal' }],
+          [
+            {
+              id: 'journal',
+              bookId: 'book',
+              status: 'POSTED',
+              sourceKey: null,
+            },
+          ],
+          true,
+        ).state,
+      ).toBe('POSTED');
+    },
+  );
+
   it('keeps unconfirmed cash claims separate from the contract accrual', () => {
     const basis = inboxBasis(item)!;
     expect(basis).toMatchObject({
