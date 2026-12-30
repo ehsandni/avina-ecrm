@@ -1,4 +1,10 @@
 {
+  "سابقهٔ آزمایشی": "Test record",
+  "این نوع تفصیلی سابقهٔ آزمایشی دارد و برای تعریف حساب تفصیلی قابل انتخاب نیست.": "This test detail type is unavailable for new detail accounts.",
+  "دوره آزمایشی فقط برای بررسی سوابق نمایش داده می‌شود.": "This test period is displayed for historical review only.",
+  "ایجاد سال مالی جدید": "Create fiscal year",
+  "در این دفتر را تأیید می‌کنم.": "in this ledger.",
+  "(آزمایشی)": "(Test)",
   "تفصیلی فعال مشتری در این دفتر": "Active customer detail in this ledger",
   "تفصیلی متصل نیست": "No linked detail",
   "قرارداد لغوشده": "Cancelled contract",

@@ -165,6 +165,8 @@ export interface AccountingDetailV1 extends AccountingRecord {
   currency: string | null;
 }
 export interface AccountingConfigurationV1 extends AccountingRecord {
+  /** Legacy test setup identified by the original command, retained for audit. */
+  testFixture?: boolean;
   kind: string;
 }
 export interface AccountingAccountGroupV1 {

@@ -42,6 +42,7 @@ export function AccountingFiscalDefault({
           busy ||
           !period ||
           !year?.active ||
+          year.testFixture ||
           !permissions?.includes('finance.account.manage')
         }
         onChange={async (event) => {

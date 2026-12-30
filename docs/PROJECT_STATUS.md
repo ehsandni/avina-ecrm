@@ -1,3 +1,13 @@
+## ACCOUNTING-FIXTURE-ISOLATION / PC-D
+
+The toast acceptance runner submitted explicit Accounting commands. A period in the live ledger cannot isolate test data. Configurations (including detail types) apply to the book across years. Use the disposable PostgreSQL accounting test suites for synthetic writes. Live checks for this task are read-only.
+
+Accounting rejects reserved QA, fixture and E2E command keys and numeric QA detail type codes. Only allocating an unknown year code with save-period needs createFiscalYear=true, with a matching Web confirmation reset on code change. Existing IDs and existing codes still work directly. Ship API, contracts and Web together.
+
+Historical detection checks the original numbered QA command and first-version result in the same book. The ordinary calendar excludes those matching non-default allocations only while they have no non-draft journals. Keep admin history and source rows. Do not select test types for new detail accounts or assign a test period as default. Normal permissions still allow ordinary unmarked operations. No migration, deletion, posting or deployment.
+
+Verified 38 API tests including isolated PostgreSQL coverage for explicit creation, legacy command provenance, draft and pending-approval visibility, blocked defaults and detail assignment. 51 Web tests passed for ledger, detail and fiscal workflows.
+
 ## QA-FINANCE-1230 / PC-D
 
 Sales and Finance distinguish cancelled contracts from confirmed receipts. The inbox carries the payment reference and resolves active customer details by ID in the selected book for journal readers. Direct receipt approvals recheck contract status under lock. The legacy automatic dispatcher skips receipts of cancelled contracts while preserving the original receipt, journal links and manual Finance review. Existing confirmed money is never automatically voided. Existing daily-posting reservations remain under their own workflow.

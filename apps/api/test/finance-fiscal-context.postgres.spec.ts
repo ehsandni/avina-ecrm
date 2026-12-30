@@ -60,7 +60,7 @@ describe.skipIf(!url)('Finance fiscal context on isolated PostgreSQL', () => {
     action: string,
     payload: Record<string, unknown>,
     expectedVersion?: number,
-    key = randomUUID(),
+    key: string = randomUUID(),
     principal = actor,
   ) =>
     accounting.command(
@@ -114,6 +114,7 @@ describe.skipIf(!url)('Finance fiscal context on isolated PostgreSQL', () => {
     ])
       periods.push(
         (await command('save-period', {
+          createFiscalYear: true,
           fiscalYearCode: year,
           startDate,
           endDate,
@@ -519,5 +520,159 @@ describe.skipIf(!url)('Finance fiscal context on isolated PostgreSQL', () => {
     );
     expect((await context.resolve(actor, {})).period).toBeNull();
     expect(await db.accountingPeriod.count({ where: { bookId } })).toBe(2);
+  });
+
+  it('refuses implicit creation and reserved automation without changing the book', async () => {
+    const dates = {
+      fiscalYearCode: '1398',
+      startDate: '2019-03-21',
+      endDate: '2020-03-19',
+    };
+    for (const createFiscalYear of [undefined, false, 'true']) {
+      await expect(
+        command('save-period', { ...dates, createFiscalYear }),
+      ).rejects.toThrow('ایجاد سال جدید');
+    }
+    await expect(
+      command(
+        'save-period',
+        { ...dates, createFiscalYear: true },
+        undefined,
+        'qa987-period-synthetic',
+      ),
+    ).rejects.toThrow('فرمان آزمایشی');
+    const config = {
+      kind: 'detail-types',
+      code: 'QA987',
+      title: 'Synthetic sample',
+      attributes: {},
+    };
+    await expect(
+      command(
+        'save-configuration',
+        config,
+        undefined,
+        'QA987-save-configuration-synthetic',
+      ),
+    ).rejects.toThrow('فرمان آزمایشی');
+    await expect(command('save-configuration', config)).rejects.toThrow(
+      'رزرو شده',
+    );
+    expect(
+      await db.accountingConfiguration.count({
+        where: { bookId, code: { in: ['1398', 'QA987'] } },
+      }),
+    ).toBe(0);
+    expect(
+      await db.accountingCommand.count({
+        where: {
+          bookId,
+          key: {
+            in: [
+              'qa987-period-synthetic',
+              'QA987-save-configuration-synthetic',
+            ],
+          },
+        },
+      }),
+    ).toBe(0);
+    expect((await context.current(actor)).periods).toHaveLength(2);
+  });
+  it('quarantines only unambiguous original test creations while retaining audit records', async () => {
+    const year = await db.accountingConfiguration.create({
+      data: {
+        bookId,
+        kind: 'fiscal-years',
+        code: '1399',
+        title: 'Old year',
+        attributes: {},
+      },
+    });
+    const period = await db.accountingPeriod.create({
+      data: {
+        bookId,
+        fiscalYearId: year.id,
+        startDate: '2020-03-20',
+        endDate: '2021-03-20',
+      },
+    });
+    const type = await db.accountingConfiguration.create({
+      data: {
+        bookId,
+        kind: 'detail-types',
+        code: 'QA987',
+        title: 'Synthetic legacy',
+        attributes: {},
+      },
+    });
+    await db.accountingCommand.createMany({
+      data: [
+        {
+          bookId,
+          actorId: userId,
+          action: 'save-period',
+          key: 'qa987-period-synthetic',
+          hash: 'a'.repeat(64),
+          result: { ...period },
+        },
+        {
+          bookId,
+          actorId: userId,
+          action: 'save-configuration',
+          key: 'qa987-save-configuration-synthetic',
+          hash: 'b'.repeat(64),
+          result: {
+            bookId,
+            id: type.id,
+            kind: type.kind,
+            version: 1,
+            code: type.code,
+          },
+        },
+      ],
+    });
+    const draft = await db.accountingJournal.create({
+      data: {
+        bookId,
+        periodId: period.id,
+        makerId: userId,
+        attributes: {},
+        status: 'DRAFT',
+        documentDate: '2020-06-15',
+      },
+    });
+    const calendar = await context.current(actor);
+    expect(calendar.periods.map((p) => p.id)).not.toContain(period.id);
+    await expect(
+      context.resolve(actor, { mode: 'temporary', periodId: period.id }),
+    ).rejects.toThrow();
+    const snapshot = await accounting.snapshot(bookId, actor);
+    for (const id of [type.id, year.id])
+      expect(
+        snapshot.configurations.find((row) => row.id === id),
+      ).toMatchObject({ testFixture: true });
+    await expect(
+      command(
+        'set-default-period',
+        { id: period.id, isDefault: true },
+        snapshot.book.version,
+      ),
+    ).rejects.toThrow('دوره آزمایشی');
+    await expect(
+      command('save-detail', { typeId: type.id, title: 'Sample' }),
+    ).rejects.toThrow('نوع تفصیلی آزمایشی');
+    expect(
+      await db.accountingDetail.count({ where: { bookId, typeId: type.id } }),
+    ).toBe(0);
+    expect(await db.accountingPeriod.count({ where: { bookId } })).toBe(3);
+    expect((await context.current(actor)).periods).toHaveLength(2);
+    // A non-draft entry must never silently disappear from the reporting selector.
+    await db.accountingJournal.update({
+      where: { id: draft.id },
+      data: { status: 'PENDING_APPROVAL' },
+    });
+    expect((await context.current(actor)).periods.map((p) => p.id)).toContain(
+      period.id,
+    );
   });
 });

@@ -1,3 +1,4 @@
+import { assertOperationalTypes } from './accounting-fixtures';
 import {
   accountingDetailLevels,
   isAccountingDetailLevelEnabled,
@@ -181,6 +182,7 @@ export async function executeAccountSetup(
       if (existing.state !== 'REGISTERED')
         v.rule('تبدیل اجراشده قابل تغییر نیست.');
     }
+    await assertOperationalTypes(tx, bookId, [userTypeId, systemTypeId]);
     const types = await tx.accountingConfiguration.findMany({
       where: {
         bookId,

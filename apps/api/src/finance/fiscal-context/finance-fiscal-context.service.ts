@@ -1,3 +1,4 @@
+import { legacyFixtures } from '../accounting/accounting-fixtures';
 import {
   ConflictException,
   Inject,
@@ -29,9 +30,26 @@ export class FinanceFiscalContextService {
           where: { legalEntityId: scope.company.id, active: true },
         })
       : null;
+    const testPeriods = book
+      ? (await legacyFixtures(this.database.client, book.id)).periods
+      : new Map<string, string>();
     const periods = book
       ? await this.database.client.accountingPeriod.findMany({
-          where: { bookId: book.id, fiscalYear: { kind: 'fiscal-years' } },
+          where: {
+            bookId: book.id,
+            fiscalYear: { kind: 'fiscal-years' },
+            // Never remove a default or a year with real journal history from the reporting context.
+            ...(testPeriods.size
+              ? {
+                  NOT: [...testPeriods].map(([id, fiscalYearId]) => ({
+                    id,
+                    fiscalYearId,
+                    isDefault: false,
+                    journals: { none: { status: { not: 'DRAFT' } } },
+                  })),
+                }
+              : {}),
+          },
           include: { fiscalYear: true },
           orderBy: { startDate: 'desc' },
         })
