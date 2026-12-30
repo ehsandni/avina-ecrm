@@ -465,3 +465,6 @@ Keep complete independent room options through the combined sales filter before 
 
 ## PC-A STAY-SALES
 Independent destination editors support filtered bulk and individual sales. Selected pairs sum sales and retain original purchases. Optional staySales is draft-only and stripped at publication. 15 web and 9 API tests passed. No migration.
+
+## HR-SYNC-NOW-1230 PC-D
+Managers can refresh attendance for all authorized personnel from the work header independent of date, company and employee filters. Uses the existing manual sync window (today and preceding 30 days, subject to the configured lower bound). The separate range action retains explicit dates. Both actions share pending state and report concurrent operations or partial failures. No changes to the scheduler, API, database or permissions. Verified 11 tests, scoped ESLint, web typecheck with local mappings to current contracts and installed Tesseract 7 types, and a Next webpack compile of /hr with Windows path normalization. Production release separate.
