@@ -112,7 +112,10 @@ describe('versioned Reservations hotel rate packs', () => {
   it('persists the departure on the pack and immutable batch with independent row currencies', async () => {
     const data = { ...input(), tourDepartureId: randomUUID() };
     const createPack = vi.fn().mockResolvedValue({});
-    const createBatch = vi.fn().mockResolvedValue({ id: randomUUID() });
+    const createBatch = vi.fn().mockResolvedValue({
+      id: randomUUID(),
+      city: { name: 'آنتالیا' },
+    });
     const tx = {
       reservationHotelRatePack: { create: createPack },
       reservationHotelRateBatch: { create: createBatch },
@@ -158,6 +161,7 @@ describe('versioned Reservations hotel rate packs', () => {
       expect.objectContaining({
         recipientUserIds: ['pricing-user'],
         eventType: 'reservations.hotel-rates.updated',
+        title: 'نرخ خرید هتل به‌روز شد — آنتالیا',
         entityId: createBatch.mock.results[0]!.value
           ? (await createBatch.mock.results[0]!.value).id
           : '',
@@ -371,6 +375,7 @@ it('advances the selected period for manual and Excel saves without removing oth
     }),
   );
   expect(tx.reservationHotelRateBatch.create).toHaveBeenCalledWith({
+    select: { id: true, city: { select: { name: true } } },
     data: expect.objectContaining({
       version: 5,
       rows: {
