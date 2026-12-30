@@ -25,6 +25,7 @@ import {
   initialReceiptAccount,
   receiptAccountLabel,
   declaredReceiptAccountLabel,
+  receiptReviewMessage,
 } from '../model/receipt-account';
 import {
   PurchaseFxSummary,
@@ -1232,7 +1233,7 @@ function ScopedInbox() {
                 id="finance-inbox-search"
                 className="pe-10"
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="جست‌وجوی قرارداد، طرف‌حساب، شرح یا شماره درخواست"
+                placeholder="جست‌وجوی قرارداد، مرجع پرداخت، طرف‌حساب، شرح یا شماره درخواست"
                 aria-label="جست‌وجوی درخواست‌های مالی"
                 value={search}
               />
@@ -1493,6 +1494,12 @@ function ScopedInbox() {
                           : sourceLabels[item.source]}
                       </Badge>
                       <Badge>{statusLabels[item.status] ?? item.status}</Badge>
+                      {item.receiptContext?.contractCancelled &&
+                        item.status !== 'CANCELLED' && (
+                          <Badge className="bg-amber-100 text-amber-950">
+                            قرارداد لغوشده
+                          </Badge>
+                        )}
                       {overdue ? (
                         <Badge className="bg-rose-100 text-rose-700">
                           سررسید گذشته
@@ -1779,6 +1786,28 @@ function ScopedInbox() {
                       onChanged={() => setRevision((v) => v + 1)}
                     />
                   )}
+                  {selected.receiptContext?.contractCancelled && (
+                    <section
+                      role="status"
+                      className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-7 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+                    >
+                      <strong>قرارداد لغوشده</strong>
+                      <p>{receiptReviewMessage(selected)}</p>
+                      {selected.status === 'RECEIPT_CONFIRMED' &&
+                        permissions?.includes('finance.receipt.approve') && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setSelectedId(null);
+                              setVoidItem(selected);
+                            }}
+                          >
+                            پیش‌نمایش ابطال دریافت
+                          </Button>
+                        )}
+                    </section>
+                  )}
                   <InboxJournals item={selected} />
                   {selected.source === 'SALES' && (
                     <ContractFinancialSummary
@@ -1802,15 +1831,34 @@ function ScopedInbox() {
                           '—',
                       ],
                       [
-                        'مرجع ثبت‌شده',
-                        ['SALES', 'RESERVATIONS'].includes(selected.source)
-                          ? '—'
-                          : (selected.contractReference ?? '—'),
+                        selected.receiptContext
+                          ? 'مرجع پرداخت'
+                          : 'مرجع ثبت‌شده',
+                        selected.receiptContext
+                          ? (selected.receiptContext.paymentReference ?? '—')
+                          : ['SALES', 'RESERVATIONS'].includes(selected.source)
+                            ? '—'
+                            : (selected.contractReference ?? '—'),
                       ],
                       [
-                        'طرف‌حساب / کارمند',
+                        selected.receiptContext
+                          ? 'مشتری قرارداد'
+                          : 'طرف‌حساب / کارمند',
                         selected.partyDisplaySnapshot ?? '—',
                       ],
+                      ...(selected.receiptContext?.customerDetails
+                        ? [
+                            [
+                              'تفصیلی فعال مشتری در این دفتر',
+                              selected.receiptContext.customerDetails
+                                .map(
+                                  (detail) =>
+                                    detail.code + ' · ' + detail.title,
+                                )
+                                .join('، ') || 'تفصیلی متصل نیست',
+                            ],
+                          ]
+                        : []),
                       ['مبلغ', money(selected)],
                       ...(selected.checkCustody
                         ? [
@@ -1871,6 +1919,22 @@ function ScopedInbox() {
                         'درخواست‌کننده',
                         selected.requesterDisplaySnapshot ?? '—',
                       ],
+                      ...(selected.receiptContext
+                        ? [
+                            [
+                              'وضعیت دریافت',
+                              statusLabels[selected.status] ?? selected.status,
+                            ],
+                            ...(selected.reviewedAt
+                              ? [
+                                  [
+                                    'تاریخ تأیید دریافت',
+                                    faDate(selected.reviewedAt),
+                                  ],
+                                ]
+                              : []),
+                          ]
+                        : []),
                       ['تاریخ ایجاد', faDate(selected.createdAt)],
                       ['تاریخ سررسید', faDate(selected.dueAt)],
                     ].map(([label, value]) => (

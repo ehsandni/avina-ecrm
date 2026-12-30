@@ -12,7 +12,9 @@ it('keeps contract search and compact filters without removed controls', () => {
       <FinanceInboxLiveWorkspace />
     </QueryClientProvider>,
   );
-  expect(html).toContain('جست‌وجوی قرارداد، طرف‌حساب، شرح یا شماره درخواست');
+  expect(html).toContain(
+    'جست‌وجوی قرارداد، مرجع پرداخت، طرف‌حساب، شرح یا شماره درخواست',
+  );
   expect(html).toContain('فیلتر واحد ارسال‌کننده');
   expect(html).toContain('فیلتر وضعیت درخواست');
   expect(html).toContain('فیلتر نوع درخواست');

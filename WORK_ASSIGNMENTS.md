@@ -1,3 +1,7 @@
+## QA-FINANCE-1230 / PC-D — READY
+
+Owner-requested Finance receipt trace, Sales inbox projection and accounting event eligibility safeguards on codex/pc-d-qa-finance-1230. Reserve Finance receipt dispatcher and eligibility helpers, Sales finance projections, optional inbox receipt metadata in contracts, Web inbox and tests. Existing public clients keep working. No schema, permissions, dependency or migration changes.
+
 ## DETAIL-CODE-TAB-1229 / PC-D — DONE
 
 Completed and released the shared PC-B/PC-D accounting detail code suggestion, editor, focused tests, English labels and [numbering notes](docs/tasks/FIN-CODING-001.md) on `codex/pc-d-detail-code-tab-1229`. Preserved the API shape, global issuance checks and bank numbering. No migration or dependency change.

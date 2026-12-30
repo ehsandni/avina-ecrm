@@ -1,3 +1,9 @@
+## QA-FINANCE-1230 / PC-D
+
+Sales and Finance distinguish cancelled contracts from confirmed receipts. The inbox carries the payment reference and resolves active customer details by ID in the selected book for journal readers. Direct receipt approvals recheck contract status under lock. The legacy automatic dispatcher skips receipts of cancelled contracts while preserving the original receipt, journal links and manual Finance review. Existing confirmed money is never automatically voided. Existing daily-posting reservations remain under their own workflow.
+
+Verified 115 API tests including cancellation, review and void on disposable PostgreSQL and 28 Web checks. Reproduce in the isolated finance-contract-workflow PostgreSQL suite. A non-default fiscal period does not isolate book-wide configurations or receipts created in the current year. No new production fixture, data cleanup, migration or deployment. Ship contracts, API and Web together.
+
 ## ERP mobile layouts / PC-C 1229 — Ready for review
 
 Handset layouts cover screens below 48rem and short touch landscape displays below 64rem. Shared inputs, date and time pickers, dialogs, actions and navigation now adapt to available space. HR and customer lists expose labeled records. Search remains visible while supplementary filters can collapse. Accounting, dashboard and document navigation start compact. Table scrolling, existing record actions, print views and desktop layouts are preserved.

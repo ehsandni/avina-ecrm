@@ -327,7 +327,7 @@ export class SalesRepository {
         method: true,
         financeReceiptAccountId: true,
         destinationAccountId: true,
-        contract: { select: { branchId: true } },
+        contract: { select: { branchId: true, status: true } },
       },
     });
   }
@@ -374,7 +374,12 @@ export class SalesRepository {
           amount: true,
           currencyCode: true,
           contract: {
-            select: { branchId: true, version: true, paymentTerms: true },
+            select: {
+              branchId: true,
+              status: true,
+              version: true,
+              paymentTerms: true,
+            },
           },
         },
       });
@@ -401,6 +406,10 @@ export class SalesRepository {
           traceId: paymentId,
         },
       });
+      if (!prior && payment.contract.status === 'CANCELLED')
+        throw new ConflictException(
+          'ثبت دریافت جدید برای قرارداد لغوشده مجاز نیست.',
+        );
       if (prior && prior.action !== action)
         throw new ConflictException('نوع نگهداری چک قبلاً ثبت شده است.');
       if (!prior) {
@@ -482,6 +491,7 @@ export class SalesRepository {
                   select: {
                     id: true,
                     contractNumber: true,
+                    status: true,
                     customerId: true,
                     customerNameSnapshot: true,
                     branchId: true,
@@ -1640,6 +1650,7 @@ export class SalesRepository {
             contract: {
               select: {
                 branchId: true,
+                status: true,
                 customerId: true,
                 createdAt: true,
                 paymentTerms: true,
@@ -1668,6 +1679,11 @@ export class SalesRepository {
             );
           return 'replayed';
         }
+        // Recheck under the contract lock, after the idempotent replay above.
+        if (payment.contract.status === 'CANCELLED')
+          throw new ConflictException(
+            'ثبت دریافت جدید برای قرارداد لغوشده مجاز نیست.',
+          );
         if (gatewayIdentity)
           if (await agencyTopupOwnsReceipt(tx, event.financePaymentReference))
             throw new ConflictException(
@@ -1797,10 +1813,11 @@ export class SalesRepository {
           contractId: event.contractId,
           ...(event.scope ? { contract: event.scope } : {}),
         },
-        include: { contract: { select: { branchId: true } } },
+        include: { contract: { select: { branchId: true, status: true } } },
       });
       if (!payment || payment.contract.branchId !== event.branchId)
         return 'not-found';
+      if (payment.contract.status === 'CANCELLED') return 'conflict';
       if (payment.status === 'FINANCE_REJECTED')
         return payment.financeReviewedByUserId === event.reviewedByUserId &&
           payment.financeDecisionReason === event.reason.trim()

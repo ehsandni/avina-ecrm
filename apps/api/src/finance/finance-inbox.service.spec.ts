@@ -1,3 +1,4 @@
+import { FinanceFiscalStorage } from './fiscal-context/finance-fiscal-storage';
 import { ForbiddenException } from '@nestjs/common';
 import type { AuthenticatedActor } from '@nora/contracts';
 import { describe, expect, it, vi } from 'vitest';
@@ -35,6 +36,88 @@ const emptyOperationalDatabase = () => ({
 });
 
 describe('FinanceInboxService', () => {
+  it('resolves receipt details by customer ID within the current ledger and only for authorized readers', async () => {
+    const findMany = vi
+      .fn()
+      .mockResolvedValue([
+        {
+          id: 'detail',
+          code: '001',
+          title: 'Ledger customer',
+          customerId: 'buyer',
+        },
+      ]);
+    const payment = {
+      contractId: 'contract',
+      contractNumber: 'C1',
+      customerNameSnapshot: 'Customer snapshot',
+      customerId: 'buyer',
+      createdAt: '2026-07-01T10:00:00Z',
+      dueAt: '2026-06-01T10:00:00Z',
+      currencyCode: 'IRR',
+      amount: '1',
+      contractCancelled: true,
+    };
+    const financeInbox = vi.fn().mockResolvedValue([
+      { ...payment, paymentId: 'active', financeConfirmed: true },
+      { ...payment, paymentId: 'open', customerId: 'unlinked' },
+      { ...payment, paymentId: 'void', financeVoided: true },
+    ]);
+    const database = emptyOperationalDatabase();
+    const svc = new FinanceInboxService(
+      { financeInbox } as never,
+      { readFinanceInbox: vi.fn().mockResolvedValue([]) } as never,
+      { listForFinance: vi.fn().mockResolvedValue([]) } as never,
+      {} as never,
+      {
+        client: { ...database.client, accountingDetail: { findMany } },
+      } as never,
+      emptyTicketPurchases() as never,
+      emptyTicketCosts() as never,
+    );
+    const run = (reader: AuthenticatedActor) =>
+      new FinanceFiscalStorage().run(
+        {
+          bookId: 'ledger',
+          period: { startDate: '2026-01-01', endDate: '2026-12-31' },
+        } as never,
+        () => svc.list(reader, true),
+      );
+    const restricted = await run(actor);
+    expect(findMany).not.toHaveBeenCalled();
+    expect(
+      restricted.items[0]?.receiptContext?.customerDetails,
+    ).toBeUndefined();
+    const rows = (
+      await run({
+        ...actor,
+        permissions: [...actor.permissions, 'finance.journal.read'],
+      })
+    ).items;
+    expect(findMany).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        where: {
+          bookId: 'ledger',
+          active: true,
+          customerId: { in: ['buyer', 'unlinked'] },
+        },
+      }),
+    );
+    expect(rows.find((row) => row.sourceReference === 'active')).toMatchObject({
+      status: 'RECEIPT_CONFIRMED',
+      partyDisplaySnapshot: 'Customer snapshot',
+      receiptContext: {
+        customerDetails: [{ code: '001', title: 'Ledger customer' }],
+      },
+    });
+    expect(rows.find((row) => row.sourceReference === 'open')).toMatchObject({
+      status: 'CANCELLED',
+      receiptContext: { customerDetails: [] },
+    });
+    expect(rows.find((row) => row.sourceReference === 'void')?.status).toBe(
+      'RECEIPT_VOIDED',
+    );
+  });
   it('places a submitted worksheet in the scoped HR payroll inbox with its frozen payable total', async () => {
     const database = emptyOperationalDatabase();
     database.client.financeOperationalRequest.findMany.mockResolvedValue([
@@ -221,6 +304,8 @@ describe('FinanceInboxService', () => {
         amount: '10',
         currencyCode: 'IRR',
         financeConfirmed: true,
+        contractCancelled: true,
+        paymentReference: ' TRACK-1 ',
         dueAt: '2026-11-01T00:00:00Z',
         createdAt: '2026-11-01T00:00:00Z',
       },
@@ -261,6 +346,10 @@ describe('FinanceInboxService', () => {
       expect.arrayContaining([
         expect.objectContaining({
           id: 'sales:receipt',
+          receiptContext: {
+            contractCancelled: true,
+            paymentReference: 'TRACK-1',
+          },
           status: 'RECEIPT_CONFIRMED',
         }),
         expect.objectContaining({
@@ -965,6 +1054,17 @@ describe('declared and legacy receipt accounts', () => {
       );
     },
   );
+  it('rejects stale approvals when the contract was cancelled since opening the dialog', async () => {
+    const { service, sales } = setup(null);
+    sales.financeReceipt.mockResolvedValueOnce({
+      status: 'PENDING_FINANCE_CONFIRMATION',
+      contract: { status: 'CANCELLED', branchId: 'branch-a' },
+    });
+    await expect(
+      service.decideReceipt('payment', command, actor),
+    ).rejects.toThrow('قرارداد لغوشده');
+    expect(sales.applyFinancePaymentConfirmed).not.toHaveBeenCalled();
+  });
   it('replays an accountless confirmation without recording a second payment', async () => {
     const { service, sales } = setup(null);
     sales.financeReceipt.mockResolvedValueOnce({

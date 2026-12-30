@@ -191,19 +191,35 @@ export class FinanceInboxService {
       item.saleReview ? [item.saleReview] : [],
     );
     const bookId = currentFinanceFiscalRequest()?.bookId;
-    if (!reviews.length || !bookId)
+    const receiptCustomers = actor.permissions.includes('finance.journal.read')
+      ? items.flatMap((item) =>
+          item.receiptContext?.customerId
+            ? [item.receiptContext.customerId]
+            : [],
+        )
+      : [];
+    if ((!reviews.length && !receiptCustomers.length) || !bookId)
       return this.references ? this.references.inbox(items, actor) : items;
     const [staff, details] = await Promise.all([
-      financeSalesStaff(
-        this.database.client,
-        reviews.flatMap((r) => (r.salespersonId ? [r.salespersonId] : [])),
-        actor.branchIds,
-      ),
+      reviews.length
+        ? financeSalesStaff(
+            this.database.client,
+            reviews.flatMap((r) => (r.salespersonId ? [r.salespersonId] : [])),
+            actor.branchIds,
+          )
+        : [],
       this.database.client.accountingDetail.findMany({
         where: {
           bookId,
           active: true,
-          customerId: { in: reviews.map((r) => r.customerId) },
+          customerId: {
+            in: [
+              ...new Set([
+                ...reviews.map((r) => r.customerId),
+                ...receiptCustomers,
+              ]),
+            ],
+          },
         },
         select: { id: true, code: true, title: true, customerId: true },
         orderBy: { code: 'asc' },
@@ -222,6 +238,16 @@ export class FinanceInboxService {
       }
     }
     const enriched = items.map((item) => {
+      if (item.receiptContext && receiptCustomers.length) {
+        const linked = byCustomer.get(item.receiptContext.customerId) ?? [];
+        return {
+          ...item,
+          receiptContext: {
+            ...item.receiptContext,
+            customerDetails: linked.map(({ code, title }) => ({ code, title })),
+          },
+        };
+      }
       if (!item.saleReview) return item;
       const employee = byUser.get(item.saleReview.salespersonId);
       return {
@@ -319,7 +345,12 @@ export class FinanceInboxService {
       );
     const receipts = await this.sales.financeInbox(actor, true);
     return receipts
-      .filter((receipt) => !receipt.financeVoided && !receipt.correction)
+      .filter(
+        (receipt) =>
+          !receipt.financeVoided &&
+          !receipt.correction &&
+          (!receipt.contractCancelled || receipt.financeConfirmed),
+      )
       .map((receipt) => ({
         id: receipt.paymentId,
         contractId: receipt.contractId,
@@ -607,6 +638,11 @@ export class FinanceInboxService {
         id: `sales:${item.paymentId}`,
         source: 'SALES',
         kind: 'RECEIPT_VERIFICATION',
+        receiptContext: {
+          customerId: item.customerId,
+          contractCancelled: item.contractCancelled === true,
+          paymentReference: item.paymentReference?.trim() || null,
+        },
         operationSubtype: item.method,
         reviewedAt: item.confirmedAt ?? null,
         ...(item.checkCustody ? { checkCustody: item.checkCustody } : {}),
@@ -628,13 +664,15 @@ export class FinanceInboxService {
           currencyCode: item.currencyCode,
         },
         settlement: null,
-        status: item.correction
-          ? 'CORRECTION_REQUIRED'
-          : item.financeVoided
-            ? 'RECEIPT_VOIDED'
-            : item.financeConfirmed
-              ? 'RECEIPT_CONFIRMED'
-              : 'NEW',
+        status: item.financeVoided
+          ? 'RECEIPT_VOIDED'
+          : item.financeConfirmed
+            ? 'RECEIPT_CONFIRMED'
+            : item.contractCancelled
+              ? 'CANCELLED'
+              : item.correction
+                ? 'CORRECTION_REQUIRED'
+                : 'NEW',
         dueAt: item.dueAt,
         createdAt: item.createdAt,
         requesterDisplaySnapshot: item.createdByName,
@@ -1307,6 +1345,13 @@ export class FinanceInboxService {
     );
     if (!receipt)
       throw new NotFoundException('درخواست دریافت در شعب مجاز یافت نشد.');
+    if (
+      receipt.status !== 'FINANCE_CONFIRMED' &&
+      receipt.contract.status === 'CANCELLED'
+    )
+      throw new ConflictException(
+        'ثبت دریافت جدید برای قرارداد لغوشده مجاز نیست.',
+      );
     if (
       input.action === 'APPROVE' &&
       receipt.destinationAccountId &&
