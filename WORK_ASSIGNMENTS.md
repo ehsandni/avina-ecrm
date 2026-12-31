@@ -1,6 +1,6 @@
 ## COMBINED-COMMON-FARES / PC-A
 
-Completed and released combined package pricing, layout and common-rate coverage. Web only.
+Completed and released combined package pricing, layout and common-rate coverage. Web only in production. Reserve the two PostgreSQL fixture date windows needed by the failing CI gate.
 
 ## WORKBENCH-REQUEST-RELEASE-1230 / PC-C — APPROVED RELEASE
 
