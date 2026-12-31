@@ -360,7 +360,9 @@ it('keeps both independent lists through the sales filter and sums the selected 
   expect(
     tree.some(
       (n) =>
-        Array.isArray(n.props.children) && n.props.children.includes('557.00'),
+        Array.isArray(n.props.children) &&
+        n.props.children.includes('557.00') &&
+        n.props.children.includes('$'),
     ),
   ).toBe(true);
   const add = tree.find((n) => n.props.children === 'افزودن ترکیب هتل‌ها')!;
@@ -455,6 +457,11 @@ it('keeps one row per room with five aligned prices and marks missing rates sepa
   for (const row of rows)
     expect(nodes(row).filter((n) => n.type === 'td')).toHaveLength(5);
   const fields = nodes(rows[0]!).filter((n) => n.props.maxWholeDigits === 15);
+  expect(
+    fields.every((n) =>
+      String(n.props.className).includes('[min-inline-size:0]!'),
+    ),
+  ).toBe(true);
   expect(fields.map((n) => n.props.value)).toEqual([
     '0',
     '55',

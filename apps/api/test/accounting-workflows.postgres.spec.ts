@@ -75,6 +75,12 @@ describe.skipIf(!url)(
           ),
         ),
       ) as T;
+    // Cover the fixed 2026 examples and live approval timestamps, including next-day posting.
+    const fixtureEnd = new Date(
+      Math.max(Date.UTC(2026, 11, 31), Date.now() + 7 * 86400000),
+    )
+      .toISOString()
+      .slice(0, 10);
     beforeAll(async () => {
       const target = new URL(url!);
       if (
@@ -160,7 +166,7 @@ describe.skipIf(!url)(
           await command('save-period', {
             fiscalYearId: year.id,
             startDate: '2026-01-01',
-            endDate: '2026-12-31',
+            endDate: fixtureEnd,
           })
         ).id,
       );
@@ -793,7 +799,7 @@ describe.skipIf(!url)(
           rate: '11',
           source: 'Synthetic',
           validFrom: new Date('2026-01-01'),
-          validTo: new Date('2026-12-31'),
+          validTo: new Date(fixtureEnd + 'T23:59:59.999Z'),
           status: 'APPROVED',
           makerId,
           approverId: checkerId,
