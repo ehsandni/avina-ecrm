@@ -1,3 +1,7 @@
+## Combined stay prices (PC-A, 2026-12-30)
+
+The pricing preview keeps the shared categories in one scrollable row with currency symbols. Per-room fields override the mobile table minimum width. Rechecking stored and copied selections excludes missing categories and stale overrides while retaining explicit free rates. Web pricing and translation tests passed (235). No migration or API change.
+
 ## WORKBENCH-REQUEST-RELEASE-1230 / PC-C — approved release
 
 The owner approved PR2386 to develop and publication after every CI check passes. Latest develop, including the producer combined-hotel fix in PR2387, is integrated. Six missing modern English labels exposed by the full suite are added without changing pricing or Finance behavior. The 16 focused integration tests and both regenerated assistant inventories pass. The original request-action and date-filter local validation remains recorded below. API/Web must be published together; local synthetic data is excluded. No migration or dependency changes. Deployment uses the existing serialized resource guard, source reconciliation, encrypted rollback checkpoint, candidate checks and service health verification. The final revision and production acceptance are recorded with PR2386 and the private server release receipt.

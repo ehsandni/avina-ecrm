@@ -107,8 +107,8 @@ export function RegisteredCombinedHotelPrices(
           .map((o) => saleOption(o, sales))
           .map((o) => (
             <option key={o.key} value={o.key}>
-              {o.hotelName} · {o.roomTypeName} · {o.prices.DBL ?? o.prices.SNG}{' '}
-              {o.currencyCode}
+              {o.hotelName} · {o.roomTypeName} ·{' '}
+              {currencySymbol(o.currencyCode)} {o.prices.DBL ?? o.prices.SNG}
             </option>
           ))}
       </NativeSearchSelect>
@@ -171,19 +171,32 @@ export function RegisteredCombinedHotelPrices(
       {left && right && !selected.length && (
         <p>نرخ مشترک با ارز یکسان وجود ندارد.</p>
       )}
-      <div className="flex flex-wrap gap-3">
-        {selected.map((r) => (
-          <span
-            key={r.id}
-            className="grid min-w-32 gap-1 rounded-xl border bg-muted/30 p-3 font-bold"
-          >
-            <small className="font-normal text-muted-foreground">
-              خرید {purchase.find((p) => p.id === r.id)?.total} {r.currencyCode}
-            </small>
-            فروش · {compositionLabels[r.kind!]} {r.total} {r.currencyCode}
-          </span>
-        ))}
-      </div>
+      {selected.length > 0 && (
+        <div className="flex min-w-0 max-w-full flex-nowrap gap-1 overflow-x-auto text-center tabular-nums">
+          {selected.map((r) => {
+            const symbol = currencySymbol(r.currencyCode);
+            return (
+              <div
+                key={r.id}
+                className="grid flex-1 shrink-0 basis-[6rem] min-w-fit gap-0.5 whitespace-nowrap rounded-lg border bg-muted/30 px-1.5 py-1"
+              >
+                <span className="text-xs font-medium">
+                  {compositionLabels[r.kind!]}
+                </span>
+                <bdi dir="ltr" className="text-sm font-bold">
+                  {symbol} {r.total}
+                </bdi>
+                <small className="text-[11px] text-muted-foreground">
+                  خرید{' '}
+                  <bdi dir="ltr">
+                    {symbol} {purchase.find((p) => p.id === r.id)?.total}
+                  </bdi>
+                </small>
+              </div>
+            );
+          })}
+        </div>
+      )}
       <Button
         type="button"
         disabled={
@@ -747,7 +760,7 @@ export function PriceTable({
                               </bdi>
                             </label>
                             <MoneyInput
-                              className="h-9 rounded-lg px-1.5 text-center font-medium"
+                              className="h-9 w-full max-w-full rounded-lg px-1.5 text-center font-medium [min-inline-size:0]!"
                               aria-label={'فروش ' + label}
                               maxWholeDigits={15}
                               value={

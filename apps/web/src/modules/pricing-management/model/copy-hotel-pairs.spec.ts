@@ -1,12 +1,14 @@
 import { expect, it } from 'vitest';
 import {
+  hotelStayPriceKinds,
+  type IndependentStayOption,
   type HotelPairSourceV1,
   type PackageTourHotelPurchaseBatchV1,
   quoteCombinedHotels,
   type PackageTourCostGridV1,
 } from '@nora/contracts';
 import { copyHotelPairs } from './copy-hotel-pairs';
-import { updatePairSales } from './stay-sales';
+import { pairSales, updatePairSales } from './stay-sales';
 function setup() {
   const room = (
     key: string,
@@ -83,4 +85,45 @@ it('does not duplicate existing pairs or guess when room sources are ambiguous o
   expect(copyHotelPairs(batch, source, new Set(), new Set()).unmatched).toBe(1);
   rooms.length = 0;
   expect(copyHotelPairs(batch, source, new Set(), new Set()).keys).toEqual([]);
+});
+
+it.each([0, 1])(
+  'drops a missing category on side %i even with saved overrides and a previously selected pair',
+  (side) => {
+    const { kl, sg, batch, source } = setup();
+    const original = copyHotelPairs(batch, source, new Set(), new Set());
+    const options = batch.registeredHotelRates!.independent!;
+    const missing: IndependentStayOption = options[side]![0]!;
+    const child = hotelStayPriceKinds.indexOf('CHD WB');
+    const key = kl.key + sg.key;
+    delete missing.prices['CHD WB'];
+    const stale = { [missing.key + child]: '210' };
+    expect(pairSales(...options, key, stale).map((r) => r.kind)).toEqual([
+      'DBL',
+      'SNG',
+    ]);
+    const saved = updatePairSales(
+      options,
+      original.definitions,
+      stale,
+      new Set(),
+    );
+    expect(saved.map((d) => d.id)).not.toContain(key + child);
+    expect(saved[0]?.staySales).toBeUndefined();
+    expect(
+      copyHotelPairs(batch, source, new Set(), new Set()).definitions.map(
+        (d) => d.id,
+      ),
+    ).not.toContain(key + child);
+  },
+);
+it.each(hotelStayPriceKinds)('requires both rooms to supply %s', (kind) => {
+  const { kl, sg } = setup();
+  const prices = Object.fromEntries(hotelStayPriceKinds.map((k) => [k, '100']));
+  const left = { ...kl, prices: { ...prices, [kind]: ' ' } };
+  expect(
+    pairSales([left], [{ ...sg, prices }], kl.key + sg.key, {}).map(
+      (r) => r.kind,
+    ),
+  ).not.toContain(kind);
 });

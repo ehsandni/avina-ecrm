@@ -19,7 +19,7 @@ export function stayBatch(
       rates: options.flatMap((option) =>
         hotelStayPriceKinds.flatMap((kind, i) => {
           const total = option.prices[kind];
-          if (total === undefined) return [];
+          if (!total?.trim()) return [];
           return [
             {
               id: option.key + i,
@@ -40,8 +40,9 @@ export function saleOption(o: IndependentStayOption, sales: StaySales) {
   const prices = { ...o.prices };
   hotelStayPriceKinds.forEach((kind, i) => {
     const amount = sales[o.key + i];
-    if (prices[kind] !== undefined && amount !== undefined)
-      prices[kind] = amount;
+    // A manual value cannot create a category missing from this exact room.
+    if (!prices[kind]?.trim()) delete prices[kind];
+    else if (amount !== undefined) prices[kind] = amount;
   });
   return { ...o, prices };
 }
@@ -65,26 +66,37 @@ export function updatePairSales(
   sales: StaySales,
   changed: Set<string>,
 ) {
-  const result = items.map((definition) => {
-    const item = { ...definition };
-    delete item.staySales;
-    const kind = item.id.slice(40);
-    if (
-      !changed.has(item.id.slice(0, 20) + kind) &&
-      !changed.has(item.id.slice(20, 40) + kind)
-    )
-      return item;
-    const rate = pairSales(...options, item.id, sales).find(
-      (r) => r.id === item.id,
-    );
-    return rate
-      ? {
-          ...item,
-          sales: [{ currencyCode: rate.currencyCode, amount: rate.total }],
-        }
-      : item;
-  });
-  if (result[0] && Object.keys(sales).length)
-    return [{ ...result[0], staySales: sales }, ...result.slice(1)];
+  // Revalidate restored and copied selections even if only another category was edited.
+  const valid = new Map<string, ReturnType<typeof pairSales>[number]>();
+  for (const key of new Set(items.map((item) => item.id.slice(0, 40)))) {
+    for (const rate of pairSales(...options, key, sales))
+      valid.set(rate.id, rate);
+  }
+  const result = items
+    .filter((item) => valid.has(item.id))
+    .map((definition) => {
+      const item = { ...definition };
+      delete item.staySales;
+      const kind = item.id.slice(40);
+      if (
+        !changed.has(item.id.slice(0, 20) + kind) &&
+        !changed.has(item.id.slice(20, 40) + kind)
+      )
+        return item;
+      const rate = valid.get(item.id)!;
+      return {
+        ...item,
+        sales: [{ currencyCode: rate.currencyCode, amount: rate.total }],
+      };
+    });
+  const byKey = new Map(options.flat().map((option) => [option.key, option]));
+  const activeSales = Object.fromEntries(
+    Object.entries(sales).filter(([id]) => {
+      const kind = hotelStayPriceKinds[Number(id.slice(20))];
+      return kind && byKey.get(id.slice(0, 20))?.prices[kind]?.trim();
+    }),
+  );
+  if (result[0] && Object.keys(activeSales).length)
+    return [{ ...result[0], staySales: activeSales }, ...result.slice(1)];
   return result;
 }
