@@ -1,3 +1,7 @@
+## Workbench daily download recovery (PC-A, 2027-01-01)
+
+The generator now accepts versioned daily cache frames and returns each file through the same-origin parent message channel. Publish both public/package-generator/app.js and index.html together. No migration or application restart needed for the mounted assets. Chrome generated five files with test data, including Kuala Lumpur Jahan and Niyayesh banners, Excel, a combined banner and unbranded Antalya.
+
 ## Multi-period departures and banners (PC-A, 2027-01-01)
 
 The pricing workspace lists each departure in the selected group. Save and publish one date or the full set. After an individual edit, save the full set again before publishing a new shared rate. Matching published selling terms share a banner within the original group. The workbench and pricing previews filter dates by publication. Manual separation unlinks checked departures even at equal rates. The existing deletion flow removes just one departure from new sales and keeps history.

@@ -1,3 +1,7 @@
+## DAILY-DOWNLOAD-RECOVERY / PC-A
+
+Fixed version detection in the daily package frame. Browser-tested five output combinations.
+
 ## MULTI-PERIOD-SPLIT / PC-A
 
 Implemented shared and individual pricing, explicit separation, per-date deletion and published-rate banner grouping. Ready for develop.

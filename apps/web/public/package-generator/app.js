@@ -21,7 +21,9 @@ function syncTemplateCountry(templateId){
  const country=countryForTemplate(templateId)||$('templateCountry').value;$('templateCountry').value=country;return syncTemplateOptions(country,templateId);
 }
 // Report only an export result to the ERP host. Standalone files keep their local status.
-const dailyCacheFrame=window.parent!==window && new URLSearchParams(location.search).get('v')==='daily-cache-v1';
+// The cache revision may change independently of the message protocol.
+const dailyFrameVersion=new URLSearchParams(location.search).get('v')||'';
+const dailyCacheFrame=window.parent!==window && /^daily-cache-v[1-9][0-9]*$/.test(dailyFrameVersion);
 let dailyBlob;
 function reportPackageExport(kind,ok){
  if(window.parent && window.parent!==window && window.location.origin!=='null'){
@@ -568,7 +570,7 @@ window.PackageDailyPublisher?.register('png',()=>exportPackage('png',true));
 window.PackagePricingBridge?.connect(d=>{const importId=++state.importId;window.PackageAirlineLogo.prepare(d).then(data=>{if(importId!==state.importId)return;applyData(data);window.BannerEditor?.importPricing(data);if(data.saleTableOnly&&!data.tableOutput&&!window.ComboBanner?.active)void window.PackageGeneratorModeLoader?.showBanner();});},error=>{state.importId++;state.data=null;state.cards={};state.reference=false;render();message(error.message||'فایل قابل خواندن نیست.',true);});
 
 // A fresh same-origin frame per file keeps the editor's active selection untouched.
-if(window.parent!==window && ['daily-1229','daily-antalya-1230','daily-cache-v1'].includes(new URLSearchParams(location.search).get('v'))){
+if(dailyCacheFrame || (window.parent!==window && ['daily-1229','daily-antalya-1230'].includes(dailyFrameVersion))){
  let started=false;
  window.addEventListener('message',async event=>{
   if(started||event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='daily-output')return;
