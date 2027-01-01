@@ -4,7 +4,6 @@ import { wholePrice } from '../model/whole-price';
 import { periodLabel } from '../model/period-label';
 import { PublishedCombinedHotelRates } from './published-combined-hotel-rates';
 import { tourDepartureOptions } from '../model/tour-departure-options';
-import { MatchingHotelPurchases } from './matching-hotel-purchases';
 import { RegisteredCombinedHotelPrices } from './registered-combined-hotel-prices';
 import { packageHotelNights } from '../model/package-hotel-nights';
 import { charterExcelPriceGroups } from './floating-price-rows';
@@ -27,6 +26,7 @@ import {
 } from '@nora/contracts';
 import {
   initialTourHotelRateIds,
+  initialPurchaseBatchId,
   availableTourHotelRateIds,
   salesHotelGrid,
   tourDraftChanged,
@@ -406,8 +406,6 @@ export function TourPricingWorkspace() {
       );
     } catch (cause) {
       if (request !== selectionRequest.current) return;
-      if (costGrid.purchaseBatches.some((item) => item.flexibleNights))
-        setBatchId('');
       setCostError(
         cause instanceof Error ? cause.message : 'بازیابی پیش‌نویس ناموفق بود.',
       );
@@ -452,13 +450,7 @@ export function TourPricingWorkspace() {
       const preferredBatch =
         requestedBatchId ??
         new URL(globalThis.location.href).searchParams.get('batch');
-      const selectedBatchId = result.purchaseBatches.some(
-        (item) => item.id === preferredBatch,
-      )
-        ? preferredBatch!
-        : result.purchaseBatches.some((item) => item.flexibleNights)
-          ? ''
-          : (result.purchaseBatches[0]?.id ?? '');
+      const selectedBatchId = initialPurchaseBatchId(result, preferredBatch);
       setBatchId(selectedBatchId);
       if (selectedBatchId)
         await loadDraft(
@@ -479,9 +471,6 @@ export function TourPricingWorkspace() {
     }
   }
 
-  const choosePurchase = grid?.purchaseBatches.some(
-    (item) => item.flexibleNights,
-  );
   function selectPurchase(id: string) {
     if (!grid) return;
     setBatchId(id);
@@ -1421,20 +1410,10 @@ export function TourPricingWorkspace() {
           />
         )}
 
-      {grid && choosePurchase && !excelMode && (
-        <MatchingHotelPurchases
-          grid={grid}
-          selectedId={batchId}
-          disabled={loadingCosts || saving}
-          onSelect={selectPurchase}
-        />
-      )}
-
       {grid &&
         combined &&
         !excelMode &&
-        (batch?.registeredHotelRates ||
-          (!choosePurchase && grid.purchaseBatches.length > 1)) && (
+        (batch?.registeredHotelRates || grid.purchaseBatches.length > 1) && (
           <Card className="grid gap-4 p-5">
             <div className="flex items-center gap-2">
               <Hotel className="size-5 text-primary" />
@@ -1444,7 +1423,7 @@ export function TourPricingWorkspace() {
                   : 'قیمت فروش ترکیب‌های ثبت‌شده در رزرو'}
               </h2>
             </div>
-            {!choosePurchase && grid.purchaseBatches.length > 1 && (
+            {grid.purchaseBatches.length > 1 && (
               <label className="grid gap-1">
                 منبع نرخ ترکیبی
                 <NativeSearchSelect
@@ -1545,25 +1524,26 @@ export function TourPricingWorkspace() {
           ) : null}
           {grid && batch && grid.purchaseBatches.length > 0 && !combined ? (
             <>
-              {!choosePurchase && (
-                <label className="grid max-w-2xl gap-2 text-sm font-bold">
-                  ثبت خرید / بازه
-                  <NativeSearchSelect
-                    className="h-11 rounded-xl border border-input bg-surface px-3 text-sm"
-                    onChange={(event) => selectPurchase(event.target.value)}
-                    value={batchId}
-                  >
-                    {grid.purchaseBatches.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.sharedPeriod ? 'بازهٔ مشترک · ' : ''}
-                        {item.checkIn} تا {item.checkOut} ·{' '}
-                        {currencySymbol(item.currencyCode ?? '')} ·{' '}
-                        {item.rows.length} هتل
-                      </option>
-                    ))}
-                  </NativeSearchSelect>
-                </label>
-              )}
+              <label className="grid max-w-2xl gap-2 text-sm font-bold">
+                ثبت خرید / بازه
+                <NativeSearchSelect
+                  className="h-11 rounded-xl border border-input bg-surface px-3 text-sm"
+                  onChange={(event) => selectPurchase(event.target.value)}
+                  value={batchId}
+                >
+                  {grid.purchaseBatches.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.sharedPeriod ? 'بازهٔ مشترک · ' : ''}
+                      {item.flexibleNights
+                        ? 'تاریخ دلخواه · ' + item.flexibleNights + ' شب · '
+                        : ''}
+                      {item.checkIn} تا {item.checkOut} ·{' '}
+                      {currencySymbol(item.currencyCode ?? '')} ·{' '}
+                      {item.rows.length} هتل
+                    </option>
+                  ))}
+                </NativeSearchSelect>
+              </label>
               <Badge>
                 {packageHotelNights(grid, batch)} شب اقامت ·{' '}
                 {selectedHotelRateIds.length} هتل منتخب این نوبت

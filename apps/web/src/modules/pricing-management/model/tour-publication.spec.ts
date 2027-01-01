@@ -7,6 +7,7 @@ import {
 } from '@nora/contracts';
 import {
   initialTourHotelRateIds,
+  initialPurchaseBatchId,
   salesHotelGrid,
   tourDraftChanged,
   tourPublicationBlockers,
@@ -264,6 +265,16 @@ it('only offers existing nonempty reservation packs for combined sales', () => {
   } as unknown as PackageTourCostGridV1;
   expect(salesHotelGrid(grid).purchaseBatches).toEqual([fixed, flexible]);
   expect(
+    initialPurchaseBatchId(
+      salesHotelGrid({
+        ...grid,
+        purchaseBatches: grid.purchaseBatches.filter(
+          (item) => item.id !== 'fixed',
+        ),
+      }),
+    ),
+  ).toBe('flex');
+  expect(
     salesHotelGrid({
       ...grid,
       purchaseBatches: grid.purchaseBatches.slice(0, 1),
@@ -306,4 +317,51 @@ it('never offers a hotel from another duration even when it has no longer rate',
       selectedHotelRateIds: ['short', 'six'],
     }),
   ).toEqual(['six']);
+});
+
+it('opens flexible rates and their exact occupancy options on overnight arrival without a second selection', () => {
+  const grid = {
+    tour: {
+      startsOn: '2027-01-09',
+      endsOn: '2027-01-17',
+      outbound: { arrivalAt: '2027-01-10T05:30:00Z' },
+      package: { hotelIds: [] },
+    },
+    purchaseBatches: [
+      {
+        id: 'flex',
+        method: 'STAY',
+        flexibleNights: 7,
+        checkIn: '2027-01-01',
+        checkOut: '2027-02-28',
+        rows: [
+          {
+            id: 'ascott',
+            batchId: 'flex',
+            hotelId: 'hotel',
+            roomRates: [
+              {
+                occupancyRates: [
+                  {
+                    adults: 2,
+                    amount: '510',
+                    exactStay: true,
+                    startsOn: '2027-01-10',
+                    endsOnExclusive: '2027-01-17',
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      { id: 'fixed' },
+    ],
+  } as unknown as PackageTourCostGridV1;
+  expect(
+    initialTourHotelRateIds(grid, initialPurchaseBatchId(grid), null),
+  ).toEqual(['ascott']);
+  expect(initialPurchaseBatchId(grid, 'fixed')).toBe('fixed');
+  expect(initialPurchaseBatchId(grid, 'expired')).toBe('flex');
+  expect(initialPurchaseBatchId({ ...grid, purchaseBatches: [] })).toBe('');
 });

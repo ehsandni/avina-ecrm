@@ -542,3 +542,7 @@ Scoped shared source interface to pricing API and web. Completed and released.
 ## PC-A ARRIVAL-HOTEL
 
 Completed shared tour hotel check-in helper, API pricing, floating checkout and web hotel consumers. No wire or schema change.
+
+## PC-A FLEXIBLE-TABLE
+
+Pricing workspace and tour publication model now auto-select matching flexible packs. Completed.
