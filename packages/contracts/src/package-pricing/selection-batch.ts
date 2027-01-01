@@ -1,3 +1,4 @@
+import { tourHotelCheckIn } from '../travel/tours';
 import type {
   PackageTourCostGridV1,
   PackageTourHotelPurchaseBatchV1,
@@ -31,7 +32,8 @@ export function packageTourSelectionBatch(
 }
 
 export function packageHotelStay(grid: PackageTourCostGridV1, batchId: string) {
-  const { startsOn, endsOn } = grid.tour;
+  const { endsOn } = grid.tour;
+  const startsOn = tourHotelCheckIn(grid.tour);
   const source = grid.purchaseBatches.find((batch) => batch.id === batchId);
   if (
     !source ||

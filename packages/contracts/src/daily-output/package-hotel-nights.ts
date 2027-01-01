@@ -1,3 +1,4 @@
+import { tourHotelCheckIn } from '../travel/tours';
 import type {
   PackageTourCostGridV1,
   PackageTourHotelPurchaseBatchV1,
@@ -13,7 +14,7 @@ export function packageHotelNights(
     !batch.flexibleNights &&
     !batch.registeredHotelRates &&
     !grid.tour.package.details?.destinations?.length &&
-    batch.checkIn === grid.tour.startsOn &&
+    batch.checkIn === tourHotelCheckIn(grid.tour) &&
     batch.checkOut <= grid.tour.endsOn &&
     batch.checkOut > batch.checkIn
   )

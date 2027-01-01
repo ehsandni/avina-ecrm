@@ -1,3 +1,4 @@
+import { ticketCalendarDate } from '@nora/contracts';
 import {
   BadRequestException,
   ConflictException,
@@ -165,10 +166,18 @@ export async function floatingWebsiteRooms(
     )
       continue;
     try {
-      let checkIn = row.startsOn;
+      // Preserve published flight dates and the boundaries of later stays.
+      let checkIn = ticketCalendarDate(schedule.outbound.arrivalAt);
+      const transitDays =
+        (Date.parse(checkIn) - Date.parse(row.startsOn)) / 86400000;
+      if (transitDays < 0 || transitDays >= (row.stays[0]?.nights ?? 0))
+        continue;
       const stays = [];
       for (const stay of row.stays) {
-        const resolved = await resolve(stay, checkIn);
+        const resolved = await resolve(
+          stays.length ? stay : { ...stay, nights: stay.nights - transitDays },
+          checkIn,
+        );
         stays.push(resolved);
         checkIn = resolved.checkOut;
       }
@@ -199,7 +208,7 @@ export async function floatingWebsiteRooms(
         hotelId: first.hotelId,
         hotelName: first.hotelName,
         roomTypeName: first.roomTypeName,
-        checkIn: row.startsOn,
+        checkIn: first.checkIn,
         checkOut: row.endsOn,
         stays,
         ratesIrr,
@@ -384,7 +393,7 @@ export function floatingNativeDraft(
     tripType: 'ROUND_TRIP',
     originId,
     destinationId,
-    departureDate: checkIn,
+    departureDate: flightSchedule.startsOn,
     returnNotBefore: checkOut,
     services,
     passengers,

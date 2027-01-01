@@ -1,3 +1,4 @@
+import { tourHotelCheckIn } from '@nora/contracts';
 import {
   quoteHotelOccupancy,
   ticketCalendarDate,
@@ -21,7 +22,8 @@ export function packageStayBatches(
     tour.package.details?.isCombined
   )
     return [...batches];
-  const { startsOn, endsOn } = tour;
+  const { endsOn } = tour;
+  const startsOn = tourHotelCheckIn(tour);
   const returnAt = new Date(tour.returning?.departureAt ?? '');
   const overnight =
     Number.isFinite(returnAt.getTime()) &&

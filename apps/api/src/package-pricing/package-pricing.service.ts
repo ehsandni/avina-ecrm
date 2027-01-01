@@ -1,10 +1,10 @@
+import { tourHotelCheckIn } from '@nora/contracts';
 import { packageStayBatches } from './hotel-package-availability';
 import { commonPriceGrids, periodDetails } from './multi-period-pricing';
 import type { PackageTourCostGridV1, TourDepartureV1 } from '@nora/contracts';
 import { registeredCombinedHotelBatch } from './registered-combined-hotel-rates';
 import { CombinedHotelRatePacksService } from '../reservations/combined-hotel-rate-packs';
 import {
-  ticketCalendarDate,
   tourStayPeriods,
   hotelStayPriceKinds,
   type IndependentStayOption,
@@ -296,9 +296,10 @@ export class PackagePricingService {
     const offerIds = [tour.outboundOfferId, tour.returnOfferId].filter(
       (id): id is string => !!id,
     );
+    const checkIn = tourHotelCheckIn(tour);
     const scheduledStays = tourStayPeriods(
       tour.package,
-      tour.startsOn,
+      checkIn,
       tour.endsOn,
       tour.outbound?.destinationId,
     );
@@ -330,7 +331,7 @@ export class PackagePricingService {
           : this.hotelPurchases.forTour(
               tour.branchId,
               tour.package.hotelIds,
-              tour.startsOn,
+              checkIn,
               tour.endsOn,
               tour.id,
               tour.package.destinationId,
@@ -343,10 +344,7 @@ export class PackagePricingService {
           ? []
           : this.flightCosts.paidCostsForOffers(offerIds, tour.branchId),
         tour.package.details?.isCombined && this.combinedRates
-          ? this.combinedRates?.forPricing(
-              tour.branchId,
-              ticketCalendarDate(tour.outbound.departureAt),
-            )
+          ? this.combinedRates?.forPricing(tour.branchId, checkIn)
           : undefined,
       ]);
     const purchaseBatches = [
@@ -358,10 +356,10 @@ export class PackagePricingService {
         if (scheduledStays.length > 1) return 0;
         const coverage = (batch: typeof a) => {
           if (batch.method === 'CHECK_IN')
-            return Date.parse(tour.endsOn) - Date.parse(tour.startsOn);
+            return Date.parse(tour.endsOn) - Date.parse(checkIn);
           return (
             Math.min(Date.parse(batch.checkOut), Date.parse(tour.endsOn)) -
-            Math.max(Date.parse(batch.checkIn), Date.parse(tour.startsOn))
+            Math.max(Date.parse(batch.checkIn), Date.parse(checkIn))
           );
         };
         return coverage(b) - coverage(a);
@@ -378,7 +376,7 @@ export class PackagePricingService {
     ) {
       const first = tour.outbound.destinationId,
         second = cities.find((c) => c.cityId !== first)?.cityId;
-      const arrival = ticketCalendarDate(tour.outbound.arrivalAt);
+      const arrival = checkIn;
       if (
         second &&
         cities.some((c) => c.cityId === first) &&
@@ -513,7 +511,7 @@ export class PackagePricingService {
       : [];
     const nights =
       (Date.parse(`${tour.endsOn}T00:00:00.000Z`) -
-        Date.parse(`${tour.startsOn}T00:00:00.000Z`)) /
+        Date.parse(`${checkIn}T00:00:00.000Z`)) /
       86_400_000;
     return {
       version: 1 as const,

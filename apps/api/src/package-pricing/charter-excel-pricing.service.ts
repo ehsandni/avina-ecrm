@@ -1,3 +1,4 @@
+import { tourHotelCheckIn } from '@nora/contracts';
 import {
   BadRequestException,
   ConflictException,
@@ -219,7 +220,12 @@ export class CharterExcelPricingService {
       );
     if (grid.purchaseBatches.some((batch) => batch.rows.length > 0))
       throw new BadRequestException('برای این نوبت نرخ خرید هتل ثبت شده است.');
-    const periods = tourStayPeriods(tour.package, tour.startsOn, tour.endsOn);
+    const periods = tourStayPeriods(
+      tour.package,
+      tourHotelCheckIn(tour),
+      tour.endsOn,
+      tour.outbound?.destinationId,
+    );
     const supplied =
       rawOptions === undefined
         ? undefined
@@ -334,7 +340,15 @@ export class CharterExcelPricingService {
       };
     const rows = await fillKualaHotelRatings(
       grid.destinationName ?? tour.package.name,
-      parseFloatingRows(workbook, options, tour.package, hotels),
+      parseFloatingRows(workbook, options, tour.package, hotels).map((row) => ({
+        ...row,
+        // The workbook date is departure. Hotel nights start on arrival.
+        endsOn: new Date(
+          Date.parse(tourHotelCheckIn(tour)) + row.nights * 86400000,
+        )
+          .toISOString()
+          .slice(0, 10),
+      })),
       (ids) => this.directory.hotelStarRatings(ids),
     );
     if (options.combined) {

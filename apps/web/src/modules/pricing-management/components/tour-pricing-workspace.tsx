@@ -1,4 +1,5 @@
 'use client';
+import { tourHotelCheckIn } from '@nora/contracts';
 import { wholePrice } from '../model/whole-price';
 import { periodLabel } from '../model/period-label';
 import { PublishedCombinedHotelRates } from './published-combined-hotel-rates';
@@ -1501,7 +1502,7 @@ export function TourPricingWorkspace() {
             branchId={grid.tour.branchId}
             site="ghestiroo"
             travelDates={{
-              checkIn: grid.tour.startsOn,
+              checkIn: tourHotelCheckIn(grid.tour),
               checkOut: grid.tour.endsOn,
             }}
             canEdit={

@@ -1,4 +1,5 @@
 'use client';
+import { tourHotelCheckIn } from '@nora/contracts';
 
 import { useEffect, useState } from 'react';
 import type {
@@ -57,7 +58,7 @@ function CharterExcelPricingForm({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const tripNights =
-    (Date.parse(tour.endsOn) - Date.parse(tour.startsOn)) / 86400000;
+    (Date.parse(tour.endsOn) - Date.parse(tourHotelCheckIn(tour))) / 86400000;
   const [options, setOptions] = useState<FloatingTourImportOptions>({
     mode: 'DATED',
     nights: tripNights,

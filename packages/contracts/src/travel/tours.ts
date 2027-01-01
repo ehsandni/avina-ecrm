@@ -1,3 +1,4 @@
+import { ticketCalendarDate } from './ticket-return-window';
 import type { TicketOfferV1 } from './index';
 
 /** Ticket Catalog owns this bundle; capacity always belongs to its ticket offers. */
@@ -67,6 +68,13 @@ export function tourDestinationIds(
       ].filter(Boolean),
     ),
   ];
+}
+
+export function tourHotelCheckIn(
+  tour: Pick<TourDepartureV1, 'startsOn' | 'outbound'>,
+) {
+  const arrival = tour.outbound?.arrivalAt;
+  return arrival ? ticketCalendarDate(arrival) : tour.startsOn;
 }
 
 export function tourStayPeriods(
