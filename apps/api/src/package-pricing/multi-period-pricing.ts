@@ -1,4 +1,8 @@
-import { tourHotelCheckIn } from '@nora/contracts';
+import {
+  hotelStayPriceKinds,
+  tourHotelCheckIn,
+  type IndependentStayOption,
+} from '@nora/contracts';
 import type { Prisma } from '@nora/database';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import type {
@@ -51,7 +55,30 @@ function sources(grid: Grid): Source[] {
       Boolean(registered) !== Boolean(grid.tour.package.details?.isCombined)
     )
       return [];
-    if (registered) {
+    if (registered?.independent) {
+      // Align the two option lists separately. Never materialize every hotel pair.
+      registered.independent.forEach((leg, side) => {
+        leg.forEach((o, index) => {
+          if (side === 0 ? o.checkIn !== startsOn : o.checkOut !== endsOn)
+            return;
+          const nights = Date.parse(o.checkOut) - Date.parse(o.checkIn);
+          if (!(nights > 0)) return;
+          const key = JSON.stringify([
+            side,
+            o.cityId,
+            o.hotelId,
+            o.roomTypeId,
+            nights,
+            o.currencyCode,
+            hotelStayPriceKinds.map((k) => {
+              const price = o.prices[k];
+              return price === undefined ? null : numeric(price);
+            }),
+          ]);
+          if (!entries.has(key)) entries.set(key, [side, index]);
+        });
+      });
+    } else if (registered) {
       const groups = new Map<string, number[]>();
       registered.rates.forEach((rate, i) => {
         const group = rate.hotelGroupId ?? rate.id;
@@ -145,6 +172,28 @@ function select(source: Source, keys: string[]): Batch {
   const { batch, entries } = source;
   const indices = keys.flatMap((key) => entries.get(key)!);
   const registered = batch.registeredHotelRates;
+  if (registered?.independent) {
+    const independent: [IndependentStayOption[], IndependentStayOption[]] = [
+      [],
+      [],
+    ];
+    for (const key of keys) {
+      const [side, index] = entries.get(key)! as [0 | 1, number];
+      independent[side].push(registered.independent[side][index]!);
+    }
+    const [first, second] = independent;
+    const compatible = first.some((a) =>
+      second.some(
+        (b) =>
+          a.checkOut === b.checkIn &&
+          a.currencyCode === b.currencyCode &&
+          ((Number(a.prices.DBL) > 0 && Number(b.prices.DBL) > 0) ||
+            (Number(a.prices.SNG) > 0 && Number(b.prices.SNG) > 0)),
+      ),
+    );
+    if (!compatible) throw invalid();
+    return { ...batch, registeredHotelRates: { ...registered, independent } };
+  }
   return registered
     ? {
         ...batch,
@@ -232,6 +281,27 @@ export function pairedBatch(from: Grid, to: Grid, id: string) {
 
 export function pairedDraft(input: Draft, from: Grid, to: Grid): Draft {
   const batch = pairedBatch(from, to, input.batchId);
+  // Option keys include the actual check-in/out. Translate both the pair and
+  // per-hotel overrides to the aligned options of the target departure.
+  const optionKeys = new Map<string, string>();
+  if (batch.registeredHotelRates?.independent) {
+    const target = batch.registeredHotelRates.independent;
+    const source = from.purchaseBatches.find((b) => b.id === input.batchId)
+      ?.registeredHotelRates?.independent;
+    if (!source) throw invalid();
+    source.forEach((leg, side) =>
+      leg.forEach((option, i) => {
+        const peer = target[side]?.[i];
+        if (!peer) throw invalid();
+        optionKeys.set(option.key, peer.key);
+      }),
+    );
+  }
+  const optionKey = (key: string) => {
+    const mapped = optionKeys.get(key);
+    if (!mapped) throw invalid();
+    return mapped;
+  };
   const mapping = new Map<string, string>();
   from.purchaseBatches.forEach((b, index) =>
     b.rows.forEach((row, i) =>
@@ -287,6 +357,34 @@ export function pairedDraft(input: Draft, from: Grid, to: Grid): Draft {
           hotelCombinations: input.hotelCombinations.map((item) => {
             if (!item.registeredRate || !batch.registeredHotelRates)
               throw invalid();
+            if (batch.registeredHotelRates.independent) {
+              if (item.id !== item.registeredRate.rateId) throw invalid();
+              const pair =
+                optionKey(item.id.slice(0, 20)) +
+                optionKey(item.id.slice(20, 40));
+              const id = pair + item.id.slice(40);
+              return {
+                ...item,
+                id,
+                rooms: [],
+                ...(item.hotelGroupId ? { hotelGroupId: pair } : {}),
+                ...(item.staySales
+                  ? {
+                      staySales: Object.fromEntries(
+                        Object.entries(item.staySales).map(([key, value]) => [
+                          optionKey(key.slice(0, 20)) + key.slice(20),
+                          value,
+                        ]),
+                      ),
+                    }
+                  : {}),
+                registeredRate: {
+                  rateId: id,
+                  packId: batch.id,
+                  version: batch.registeredHotelRates.version,
+                },
+              };
+            }
             return {
               ...item,
               registeredRate: {

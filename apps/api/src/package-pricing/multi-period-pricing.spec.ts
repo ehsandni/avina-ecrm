@@ -129,6 +129,31 @@ describe('multi-period hotel selection', () => {
       roomSaleOverrides: [{ hotelRateId: 'hotel-b', amount: '215' }],
     });
   });
+  it('retains all legs of a registered three-city itinerary in each period', () => {
+    const grids = [
+      makeGrid('a', '2027-02-01', '211', true),
+      makeGrid('b', '2027-02-08', '211', true),
+    ];
+    for (const grid of grids) {
+      for (const rate of grid.purchaseBatches[0]!.registeredHotelRates!.rates) {
+        const middle = rate.stays[1]!;
+        const split = new Date(Date.parse(middle.checkIn) + 86400000)
+          .toISOString()
+          .slice(0, 10);
+        rate.stays = [
+          rate.stays[0]!,
+          { ...middle, checkOut: split },
+          { ...middle, cityId: 'three', hotelId: 'h3', checkIn: split },
+        ];
+      }
+    }
+    expect(
+      commonPriceGrids(grids).map(
+        (g) =>
+          g.purchaseBatches[0]!.registeredHotelRates!.rates[0]!.stays.length,
+      ),
+    ).toEqual([3, 3]);
+  });
   it('maps combined references and requires the same child price in every period', () => {
     const first = makeGrid('a', '2027-01-28', '211', true);
     const second = makeGrid('b', '2027-02-25', '211', true);
