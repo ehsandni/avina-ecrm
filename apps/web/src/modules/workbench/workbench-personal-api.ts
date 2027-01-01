@@ -96,6 +96,24 @@ export const workbenchPersonalApi = {
         antalyaBanner?: boolean;
       }[];
     }>('/published-packages?' + new URLSearchParams({ date })),
+  releasedFile: (date: string, output: string, kind: string) =>
+    requestBlob(
+      '/published-packages/file?' + new URLSearchParams({ date, output, kind }),
+      'دریافت فایل پکیج انجام نشد.',
+    ),
+  saveReleasedFile: (
+    date: string,
+    output: string,
+    kind: string,
+    blob: Blob,
+  ) => {
+    const body = new FormData();
+    body.append('file', blob, 'output');
+    return request(
+      '/published-packages/file?' + new URLSearchParams({ date, output, kind }),
+      { method: 'POST', body },
+    );
+  },
   releasedOutput: (date: string, output: string) =>
     request<unknown>(
       '/published-packages?' + new URLSearchParams({ date, output }),

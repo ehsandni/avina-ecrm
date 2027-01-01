@@ -1,3 +1,6 @@
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
+import { DailyOutputCache, outputType } from './daily-output-cache';
 import {
   BadRequestException,
   Controller,
@@ -7,8 +10,15 @@ import {
   Query,
   Req,
   UseGuards,
+  Post,
+  UploadedFile,
+  UseInterceptors,
+  StreamableFile,
+  Res,
 } from '@nestjs/common';
 import {
+  dailyPackageHistoryStart,
+  ticketCalendarDate,
   packageDestinationTemplate,
   excelBannerPeriods,
   excelPackageGeneratorData,
@@ -65,6 +75,80 @@ export class DailySalesController {
     private excel: CharterExcelPricingService,
     @Inject(MasterTravelDirectory) private directory: MasterTravelDirectory,
   ) {}
+  private readonly files = new DailyOutputCache();
+  private timer?: NodeJS.Timeout;
+  onModuleInit() {
+    void this.files.clean();
+    this.timer = setInterval(() => void this.files.clean(), 3600000);
+    this.timer.unref();
+  }
+  onModuleDestroy() {
+    clearInterval(this.timer);
+  }
+
+  private async fileKey(
+    req: AuthenticatedRequest,
+    date: string,
+    output: string,
+    kind: string,
+  ) {
+    if (!output || !['excel', 'niyayesh', 'jahan', 'unbranded'].includes(kind))
+      throw new BadRequestException();
+    const releases = await this.releases(
+      req,
+      date,
+      undefined,
+      kind === 'unbranded',
+    );
+    const row =
+      'data' in releases && releases.data.find((item) => item.id === output);
+    if (!row || (kind === 'unbranded' && !row.antalyaBanner))
+      throw new BadRequestException('نسخه در دسترس نیست.');
+    return this.files.key(req.actor.userId, output, kind, row.startsOn);
+  }
+  @Get('file')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  async download(
+    @Req() req: AuthenticatedRequest,
+    @Query('date') date: string,
+    @Query('output') output: string,
+    @Query('kind') kind: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const file = await this.files.read(
+      await this.fileKey(req, date, output, kind),
+    );
+    if (!file) {
+      res.status(204);
+      return;
+    }
+    return new StreamableFile(file, {
+      type: outputType(kind, file),
+      disposition: 'attachment',
+    });
+  }
+  @Post('file')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 25 * 1024 * 1024, files: 1, fields: 0 },
+    }),
+  )
+  async store(
+    @Req() req: AuthenticatedRequest,
+    @Query('date') date: string,
+    @Query('output') output: string,
+    @Query('kind') kind: string,
+    @UploadedFile() file?: { buffer: Buffer },
+  ) {
+    if (!file?.buffer) throw new BadRequestException();
+    outputType(kind, file.buffer);
+    await this.files.save(
+      await this.fileKey(req, date, output, kind),
+      file.buffer,
+    );
+    return { saved: true };
+  }
   @Get()
   @Header('Cache-Control', 'private, no-store')
   async list(
@@ -72,14 +156,28 @@ export class DailySalesController {
     @Query('date') date: string,
     @Query('output') output?: string,
   ) {
+    return this.releases(req, date, output, !output);
+  }
+  private async releases(
+    req: AuthenticatedRequest,
+    date: string,
+    output: string | undefined,
+    resolveCities: boolean,
+  ) {
     const actor = req.actor,
       branchId = { in: [...actor.branchIds] },
-      range = dailyRange(date);
+      day = dailyRange(date),
+      today = ticketCalendarDate(new Date()),
+      live = date === today,
+      range = live ? { lt: day.lt } : day;
+    if (date > today || date < dailyPackageHistoryStart(today))
+      throw new BadRequestException('تاریخ خارج از محدوده آرشیو است.');
     const [tours, floating] = await Promise.all([
       this.db.client.tourDeparture.findMany({
         where: {
           branchId,
           isActive: true,
+          ...(live ? { startsOn: { gte: new Date(date) } } : {}),
           isDeleted: false,
           package: { archivedAt: null },
           OR: [
@@ -94,6 +192,7 @@ export class DailySalesController {
         select: {
           id: true,
           startsOn: true,
+          outboundOffer: { select: { arrivalAt: true } },
           endsOn: true,
           version: true,
           package: { select: { name: true, definition: true } },
@@ -103,6 +202,7 @@ export class DailySalesController {
               combinedPackId: true,
               batchId: true,
               publications: {
+                where: { publishedAt: range },
                 orderBy: { version: 'desc' },
                 take: 1,
                 select: {
@@ -115,6 +215,7 @@ export class DailySalesController {
             },
           },
           excelPriceVersions: {
+            where: { publishedAt: range },
             orderBy: { version: 'desc' },
             take: 1,
             select: {
@@ -142,7 +243,7 @@ export class DailySalesController {
       }),
     ]);
     const destinations = new Map<string, string>();
-    if (!output) {
+    if (resolveCities) {
       const ids = tours
         .map(
           (t) =>
@@ -178,7 +279,12 @@ export class DailySalesController {
       ]
         .filter((p) => p.tourVersion === t.version)
         .sort((a, b) => +b.publishedAt - +a.publishedAt)[0];
-      if (!last || last.publishedAt < range.gte || last.publishedAt >= range.lt)
+      if (
+        !last ||
+        (!live && last.publishedAt < day.gte) ||
+        last.publishedAt >= day.lt ||
+        (live && t.startsOn < new Date(date))
+      )
         continue;
       const definition = t.package.definition as unknown as TourPackageV1;
       items.push({
@@ -190,7 +296,13 @@ export class DailySalesController {
         id: last.id,
         title: t.package.name,
         startsOn: t.startsOn.toISOString().slice(0, 10),
-        nights: Math.round((+t.endsOn - +t.startsOn) / 86400000),
+        nights: Math.round(
+          (+t.endsOn -
+            +(t.outboundOffer?.arrivalAt
+              ? new Date(ticketCalendarDate(t.outboundOffer.arrivalAt))
+              : t.startsOn)) /
+            86400000,
+        ),
         publishedAt: last.publishedAt.toISOString(),
       });
       if (output !== last.id) continue;
@@ -199,11 +311,11 @@ export class DailySalesController {
         const batch = packageTourSelectionBatch(grid, last.batch);
         const pub = (
           await this.drafts.publications(t.id, last.batch, actor)
-        )[0];
+        ).find((p) => p.id === output);
         if (batch && pub?.id === output)
           return saleOutput(packageGeneratorData(grid, batch, pub));
       } else {
-        const result = await this.excel.read(t.id, actor);
+        const result = await this.excel.read(t.id, actor, last.id);
         if (result.version === last.version)
           return saleOutput(
             excelPackageGeneratorData(
@@ -224,6 +336,7 @@ export class DailySalesController {
         ['monthly', sale.monthly?.rows ?? []],
       ] as const) {
         for (const [i, group] of excelBannerPeriods(rows).entries()) {
+          if (live && group[0]?.startsOn && group[0].startsOn < date) continue;
           const id = [f.packageId, f.version, kind, i].join('-');
           items.push({
             id,

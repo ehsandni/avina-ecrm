@@ -21,9 +21,11 @@ function syncTemplateCountry(templateId){
  const country=countryForTemplate(templateId)||$('templateCountry').value;$('templateCountry').value=country;return syncTemplateOptions(country,templateId);
 }
 // Report only an export result to the ERP host. Standalone files keep their local status.
+const dailyCacheFrame=window.parent!==window && new URLSearchParams(location.search).get('v')==='daily-cache-v1';
+let dailyBlob;
 function reportPackageExport(kind,ok){
  if(window.parent && window.parent!==window && window.location.origin!=='null'){
-  window.parent.postMessage({type:'rubi-package-export',kind,ok},window.location.origin);
+  window.parent.postMessage({type:'rubi-package-export',kind,ok,...(dailyCacheFrame?{blob:dailyBlob}:{})},window.location.origin);
  }
 }
 function message(t,error=false){
@@ -493,7 +495,7 @@ $('cards').addEventListener('input',e=>{
 $('excel').addEventListener('change',e=>importFile(e.target.files[0]));$('sheet').addEventListener('change',()=>{if(/\.docx$/i.test(state.fileName))return;try{applyData(PKJ.parse(state.bytes,{sheetName:$('sheet').value,fileName:state.fileName}));}catch(e){state.data=null;message(e.message,true);render();}});$('templateCountry').addEventListener('change',()=>{state.templatePinned=true;selectTemplate(syncTemplateOptions($('templateCountry').value));});$('template').addEventListener('change',()=>{state.templatePinned=true;selectTemplate($('template').value);});
 for(const t of ['dragover','dragenter'])$('dropzone').addEventListener(t,e=>{e.preventDefault();$('dropzone').classList.add('drag');});for(const t of ['dragleave','drop'])$('dropzone').addEventListener(t,e=>{e.preventDefault();$('dropzone').classList.remove('drag');if(t==='drop')importFile(e.dataTransfer.files[0]);});
 for(const key of ['title','date','duration','stays','infantLabel','infantValue','infantUnit','unit','perPage','notes','adjustments','services','fontSize','tableColor'])$(key).addEventListener('input',render);$('showLayers').addEventListener('change',render);$('resetStyle').addEventListener('click',()=>selectTemplate($('template').value));$('reference').addEventListener('click',()=>{state.reference=!state.reference;$('reference').textContent=state.reference?'بازگشت به پکیج':'نمایش مرجع';render();});let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(render,150);});
-function download(blob,name,direct=false){if(!direct&&window.RubiMobileOutput?.open([{blob,name}]))return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+function download(blob,name,direct=false){if(dailyCacheFrame){dailyBlob=blob;return;}if(!direct&&window.RubiMobileOutput?.open([{blob,name}]))return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 async function capturePackage(type, stage, name, scale, publish) {
  const p=profile(), pages=[...$('pages').querySelectorAll('.package-page')];
  const pdf=type==='pdf'?new jspdf.jsPDF({unit:'pt',format:[p.width*.75,parseFloat(pages[0].style.height)*.75],orientation:parseFloat(pages[0].style.height)<p.width?'landscape':'portrait',compress:true}):null;
@@ -542,7 +544,7 @@ async function exportPackage(type,publish=false){
   Object.assign(files,await capturePackage(type,stage,outputName,template?1:2,publish));
   if(!publish){
    const entries=Object.entries(files);
-   const gallery=type==='png' && entries.length>1 && window.RubiMobileOutput?.available() &&
+   const gallery=!dailyCacheFrame && type==='png' && entries.length>1 && window.RubiMobileOutput?.available() &&
     window.RubiMobileOutput.open(entries.map(([name,bytes])=>({name,blob:new Blob([bytes],{type:'image/png'})})));
    if(gallery) { reportPackageExport('package',true); message('خروجی آماده شد.'); return; }
    if(entries.length===1){
@@ -566,7 +568,7 @@ window.PackageDailyPublisher?.register('png',()=>exportPackage('png',true));
 window.PackagePricingBridge?.connect(d=>{const importId=++state.importId;window.PackageAirlineLogo.prepare(d).then(data=>{if(importId!==state.importId)return;applyData(data);window.BannerEditor?.importPricing(data);if(data.saleTableOnly&&!data.tableOutput&&!window.ComboBanner?.active)void window.PackageGeneratorModeLoader?.showBanner();});},error=>{state.importId++;state.data=null;state.cards={};state.reference=false;render();message(error.message||'فایل قابل خواندن نیست.',true);});
 
 // A fresh same-origin frame per file keeps the editor's active selection untouched.
-if(window.parent!==window && ['daily-1229','daily-antalya-1230'].includes(new URLSearchParams(location.search).get('v'))){
+if(window.parent!==window && ['daily-1229','daily-antalya-1230','daily-cache-v1'].includes(new URLSearchParams(location.search).get('v'))){
  let started=false;
  window.addEventListener('message',async event=>{
   if(started||event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='daily-output')return;
@@ -583,7 +585,7 @@ if(window.parent!==window && ['daily-1229','daily-antalya-1230'].includes(new UR
     download(blob,name,true);reportPackageExport('package',true);return;
    }
    if(kind==='excel'){
-    CharterExport.save(normalized.groups,normalized.cards,'ISO',normalized.exportDetails);
+    dailyBlob=CharterExport.save(normalized.groups,normalized.cards,'ISO',normalized.exportDetails,dailyCacheFrame);
     reportPackageExport('charter',true);return;
    }
    await document.fonts.ready;
