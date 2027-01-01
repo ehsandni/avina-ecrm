@@ -143,6 +143,61 @@ export class HotelPurchaseRatesPublicService {
     });
   }
 
+  // Discover possible changeover dates without loading every tariff for each
+  // possible night. forTour still checks the active revision and exact rate.
+  async combinedStaySplits(
+    branchId: string,
+    first: string,
+    second: string,
+    arrival: string,
+    departure: string,
+  ) {
+    const start = new Date(arrival),
+      end = new Date(departure);
+    const packs = await this.database.client.reservationHotelRatePack.findMany({
+      where: {
+        branchId,
+        archivedAt: null,
+        tourDepartureId: null,
+        OR: [
+          { cityId: first, checkIn: { lte: start }, checkOut: { gt: start } },
+          { cityId: second, checkIn: { lt: end }, checkOut: { gte: end } },
+        ],
+      },
+      select: {
+        cityId: true,
+        checkIn: true,
+        checkOut: true,
+        flexibleNights: true,
+      },
+    });
+    const outgoing = new Set<number>(),
+      incoming = new Set<number>();
+    for (const pack of packs) {
+      const arrivalLeg = pack.cityId === first;
+      const delta = pack.flexibleNights && pack.flexibleNights * 86400000;
+      const split = arrivalLeg
+        ? delta
+          ? +start + delta
+          : +pack.checkOut
+        : delta
+          ? +end - delta
+          : +pack.checkIn;
+      if (
+        split <= +start ||
+        split >= +end ||
+        split < +pack.checkIn ||
+        split > +pack.checkOut
+      )
+        continue;
+      (arrivalLeg ? outgoing : incoming).add(split);
+    }
+    return [...outgoing]
+      .filter((s) => incoming.has(s))
+      .sort((a, b) => a - b)
+      .map((s) => dateOnly(new Date(s)));
+  }
+
   async forTour(
     branchId: string,
     hotelIds: readonly string[],

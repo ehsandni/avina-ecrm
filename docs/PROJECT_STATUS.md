@@ -1,3 +1,7 @@
+## Shared departure periods for combined itineraries (PC-A, 2027-01-01)
+
+Independent two-city rates now use configured nights or compatible active purchase windows for either city, starting on arrival. The pricing service intersects room tariffs across departures and translates pair and sale keys to each departure. Registered multi-city packages keep their own itinerary. API only. No migration.
+
 ## Develop CI calendar rollover (PC-A, 2027-01-01)
 
 The pending sales event assertions use the same end date as the test ledger period. The broker and exchange tests include live purchase timestamps in the test period. The reservation test checks that one payable exists after replay. Signatory polling tests now control the clock and check an expired clean document. Web and standalone English catalogues include the new Kuala Lumpur poster labels. No production financial or eligibility rules, schema or dependencies changed.

@@ -1,3 +1,7 @@
+## KL-PAIR-PERIODS / PC-A
+
+Implemented shared multi-period pricing across destinations using the reservations stay windows, hotel pairs and matched per-period selections.
+
 ## CI-YEAR-ROLLOVER / PC-A
 
 Aligned accounting workflow, completion and exchange office fiscal fixtures, fixed the proof polling clock and synced English poster labels for develop CI. No database or dependency change.

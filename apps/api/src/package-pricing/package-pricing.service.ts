@@ -367,37 +367,48 @@ export class PackagePricingService {
     ];
     const cities = tour.package.details?.destinations;
     if (
-      !purchaseBatches.length &&
+      (!purchaseBatches.length ||
+        (tour.priceGroupId &&
+          !purchaseBatches.some((b) => b.registeredHotelRates))) &&
       tour.package.details?.isCombined &&
       cities?.length === 2 &&
-      this.directory &&
-      tour.outbound?.arrivalAt &&
-      !tour.priceGroupId
+      this.directory
     ) {
       const first = tour.outbound.destinationId,
         second = cities.find((c) => c.cityId !== first)?.cityId;
       const arrival = checkIn;
-      if (
-        second &&
-        cities.some((c) => c.cityId === first) &&
-        Date.parse(arrival) - Date.parse(tour.startsOn) === 86400000 &&
-        Date.parse(tour.endsOn) - Date.parse(arrival) === 7 * 86400000 &&
-        cities.every(
-          (c) => c.nights == null || c.nights === (c.cityId === first ? 4 : 3),
-        )
-      ) {
+      const total = (Date.parse(tour.endsOn) - Date.parse(arrival)) / 86400000;
+      const entry = cities.find((c) => c.cityId === first);
+      if (second && entry && total > 1) {
         const names = await this.directory.hotelRatePeriodCityNames([
           first,
           second,
         ]);
         const city = (id: string) => names.find((c) => c.id === id)?.name ?? '';
-        if (
-          /کوالا|kuala/i.test(city(first)) &&
-          /سنگاپور|singapore/i.test(city(second))
-        ) {
-          const split = new Date(Date.parse(arrival) + 4 * 86400000)
-            .toISOString()
-            .slice(0, 10);
+        const last = cities.find((c) => c.cityId === second)?.nights;
+        const duration = entry.nights ?? (last ? total - last : undefined);
+        const splits =
+          duration == null
+            ? await this.hotelPurchases.combinedStaySplits(
+                tour.branchId,
+                first,
+                second,
+                arrival,
+                tour.endsOn,
+              )
+            : [
+                new Date(Date.parse(arrival) + duration * 86400000)
+                  .toISOString()
+                  .slice(0, 10),
+              ];
+        for (const split of splits) {
+          const nights = (Date.parse(split) - Date.parse(arrival)) / 86400000;
+          if (
+            nights <= 0 ||
+            nights >= total ||
+            (last != null && nights + last !== total)
+          )
+            continue;
           const options = async (
             cityId: string,
             checkIn: string,
@@ -417,7 +428,9 @@ export class PackagePricingService {
             const choices: IndependentStayOption[] = [];
             for (const b of batches) {
               if (
-                b.flexibleNights !== nights ||
+                (b.flexibleNights != null
+                  ? b.flexibleNights !== nights
+                  : b.checkIn !== checkIn || b.checkOut !== checkOut) ||
                 b.cityId !== cityId ||
                 b.branchId !== tour.branchId ||
                 (b.tourDepartureId && b.tourDepartureId !== tour.id)
@@ -479,10 +492,14 @@ export class PackagePricingService {
             };
           };
           const [a, b] = await Promise.all([
-            options(first, arrival, split, 4),
-            options(second, split, tour.endsOn, 3),
+            options(first, arrival, split, nights),
+            options(second, split, tour.endsOn, total - nights),
           ]);
-          if (a.anchor && b.anchor)
+          if (
+            a.anchor &&
+            b.anchor &&
+            !purchaseBatches.some((item) => item.id === a.anchor?.id)
+          )
             purchaseBatches.push({
               id: a.anchor.id,
               branchId: tour.branchId,
