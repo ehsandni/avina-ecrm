@@ -231,7 +231,11 @@ it('lists one file per common publication and invalidates it when one departure 
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
+      {
+        hotelRatePeriodCityNames: async ([id]: string[]) => [
+          { name: id === 'kl' ? 'Kuala Lumpur' : 'Penang' },
+        ],
+      } as never,
     );
     const list = async () => {
       const result = await controller.list(
@@ -248,6 +252,26 @@ it('lists one file per common publication and invalidates it when one departure 
       details: { isCombined: true },
     });
     expect((await list())[0]?.antalyaBanner).toBe(false);
+    for (const city of ['Singapore', 'Penang', 'Langkawi']) {
+      tours[0]!.package.name = 'Kuala Lumpur + ' + city;
+      expect((await list())[0]?.antalyaBanner).toBe(true);
+    }
+    tours[0]!.package.name = 'Malaysia';
+    Object.assign(tours[0]!.package.definition, {
+      details: {
+        isCombined: true,
+        destinations: [{ cityId: 'kl' }, { cityId: 'pen' }],
+      },
+    });
+    expect((await list())[0]?.antalyaBanner).toBe(true);
+    Object.assign(tours[0]!.package.definition, {
+      details: {
+        isCombined: true,
+        destinations: [{ cityId: 'kl' }, { cityId: 'pen' }, { cityId: 'sin' }],
+      },
+    });
+    expect((await list())[0]?.antalyaBanner).toBe(false);
+    tours[0]!.package.name = 'Kuala Lumpur';
     Object.assign(tours[0]!.package.definition, {
       details: { isCombined: false },
     });

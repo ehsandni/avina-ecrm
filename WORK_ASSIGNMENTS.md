@@ -1,3 +1,7 @@
+## KUALA-DAILY-PAIRS / PC-A
+
+Implemented matching unbranded daily exports for Kuala Lumpur with Singapore, Penang or Langkawi.
+
 ## KUALA-DAILY-UNBRANDED / PC-A
 
 Implemented single-destination Kuala Lumpur daily unbranded output with shared Antalya styling.

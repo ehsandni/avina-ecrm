@@ -22,6 +22,7 @@ import {
   dailyPackageHistoryStart,
   ticketCalendarDate,
   packageDestinationTemplate,
+  kualaPairRoute,
   excelBannerPeriods,
   excelPackageGeneratorData,
   packageGeneratorData,
@@ -262,10 +263,13 @@ export class DailySalesController {
     const destinations = new Map<string, string>();
     if (resolveCities) {
       const ids = tours
-        .map(
-          (t) =>
-            (t.package.definition as unknown as TourPackageV1)?.destinationId,
-        )
+        .flatMap((t) => {
+          const def = t.package.definition as unknown as TourPackageV1;
+          return [
+            def?.destinationId,
+            ...(def?.details?.destinations ?? []).map((d) => d.cityId),
+          ];
+        })
         .filter(Boolean);
       await Promise.all(
         [...new Set(ids)].map(async (id) => {
@@ -344,12 +348,17 @@ export class DailySalesController {
               .update(JSON.stringify(group.map((m) => m.last.id)))
               .digest('hex');
       const definition = t.package.definition as unknown as TourPackageV1;
+      const route = definition?.details?.destinations ?? [];
+      const pair =
+        kualaPairRoute(
+          route.map((d) => destinations.get(d.cityId) ?? '').join(' / '),
+        ) ?? kualaPairRoute(t.package.name);
       items.push({
-        antalyaBanner:
-          !definition?.details?.isCombined &&
-          supportsUnbranded(
-            destinations.get(definition?.destinationId) ?? t.package.name,
-          ),
+        antalyaBanner: definition?.details?.isCombined
+          ? (!route.length || route.length === 2) && !!pair
+          : supportsUnbranded(
+              destinations.get(definition?.destinationId) ?? t.package.name,
+            ),
         id,
         ...(group.length > 1 ? { departureDates } : {}),
         title: t.package.name,
@@ -414,8 +423,14 @@ export class DailySalesController {
           items.push({
             id,
             antalyaBanner:
-              group.every((row) => row.stays.length === 1) &&
-              supportsUnbranded(f.package.name),
+              (group.every((row) => row.stays.length === 1) &&
+                supportsUnbranded(f.package.name)) ||
+              (group.every((row) => row.stays.length === 2) &&
+                !!(
+                  kualaPairRoute(
+                    group[0]!.stays.map((s) => s.location).join(' / '),
+                  ) ?? kualaPairRoute(f.package.name)
+                )),
             title: f.package.name,
             startsOn: group[0]!.startsOn ?? '',
             nights: group[0]!.nights,

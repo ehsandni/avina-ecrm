@@ -27,8 +27,18 @@ function carrierMark(image) {
   context.putImageData(pixels, 0, 0);
   return mark;
 }
-function render(data, groups, photo, logo, page, total) {
-  const kuala = data.template === 'kuala-niyayesh';
+const pairs = {
+  'kuala-singapore-niyayesh': {
+    name: 'سنگاپور',
+    english: 'SINGAPORE',
+    band: 0,
+  },
+  'kuala-penang-niyayesh': { name: 'پنانگ', english: 'PENANG', band: 1 },
+  'kuala-langkawi-niyayesh': { name: 'لنکاوی', english: 'LANGKAWI', band: 2 },
+};
+function render(data, groups, photo, logo, page, total, panorama) {
+  const pair = pairs[data.template];
+  const kuala = !!pair || data.template === 'kuala-niyayesh';
   const canvas = document.createElement('canvas');
   const width = 1086,
     rowHeight = Math.max(kuala ? 21 : 0, Math.min(40, 576 / groups.length));
@@ -83,7 +93,33 @@ function render(data, groups, photo, logo, page, total) {
   const [out, back] = legs(data.date, data.adjustments);
   const { cards } = data;
   rect(0, 0, width, 475, ink);
-  c.drawImage(photo, 0, 0, width, 475);
+  c.drawImage(photo, pair ? -94 : 0, 0, width, 475);
+  if (pair) {
+    const layer = document.createElement('canvas');
+    layer.width = width * 2;
+    layer.height = 950;
+    const ctx = layer.getContext('2d');
+    ctx.scale(2, 2);
+    const bandHeight = panorama.height / 3;
+    ctx.drawImage(
+      panorama,
+      0,
+      pair.band * bandHeight + 2,
+      panorama.width,
+      bandHeight - 4,
+      280,
+      0,
+      width,
+      475,
+    );
+    ctx.globalCompositeOperation = 'destination-in';
+    const gradient = ctx.createLinearGradient(280, 0, 405, 0);
+    gradient.addColorStop(0, 'transparent');
+    gradient.addColorStop(1, '#000');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, 475);
+    c.drawImage(layer, 0, 0, width, 475);
+  }
   rect(0, 0, width, 475, fade(530, 0, 505, 0, '#00152300', '#00111ded'));
   rect(0, 0, width, 475, fade(0, 210, 0, 254, '#00131c00', '#00141de6'));
   rect(0, 0, width, 165, fade(0, 0, 0, 165, '#00111dc9', '#00111d00'));
@@ -103,10 +139,14 @@ function render(data, groups, photo, logo, page, total) {
     c.restore();
   }
   text(
-    kuala ? 'K U A L A   L U M P U R' : 'A   N   T   A   L   Y   A',
-    884,
+    pair
+      ? 'KUALA LUMPUR   +   ' + pair.english
+      : kuala
+        ? 'K U A L A   L U M P U R'
+        : 'A   N   T   A   L   Y   A',
+    pair ? 817 : 884,
     44,
-    330,
+    pair ? 450 : 330,
     25,
     gold,
     'center',
@@ -114,11 +154,11 @@ function render(data, groups, photo, logo, page, total) {
     400,
   );
   text(
-    kuala ? 'کوالالامپور' : 'آنتالیا',
+    pair ? 'کوالالامپور + ' + pair.name : kuala ? 'کوالالامپور' : 'آنتالیا',
     1040,
     155,
-    kuala ? 590 : 470,
-    kuala ? 108 : 140,
+    pair ? 500 : kuala ? 590 : 470,
+    pair ? 74 : kuala ? 108 : 140,
     cream,
     'right',
     'PosterFa,Tahoma',
@@ -126,7 +166,15 @@ function render(data, groups, photo, logo, page, total) {
   );
   text(dateSlot(data.date), 1040, 250, 156, 28, cream, 'right');
   rect(868, 229, 2, 36, gold);
-  text(nightsAndDays(data.duration), 845, 250, 320, 26, cream, 'right');
+  text(
+    nightsAndDays(data.duration),
+    845,
+    250,
+    pair ? 375 : 320,
+    26,
+    cream,
+    'right',
+  );
   rect(38, 280, 2, 110, gold);
   text(
     kuala ? 'پرواز بزرگسال' : 'هزینه پرواز',
@@ -185,9 +233,16 @@ function render(data, groups, photo, logo, page, total) {
   const area = priceStart - (kuala ? 202 : 206),
     service = priceStart - (kuala ? 84 : 70);
   rect(left, 492, 1026, 38, ink);
-  text('هتل', 52, 513, 270, 20, cream, 'left');
-  text(kuala ? 'درجه' : 'منطقه', area, 513, 108, 19);
-  text(kuala ? 'نوع اتاق' : 'خدمات', service, 513, 122, 19);
+  const hotelWidth = (priceStart - 112) / 2;
+  if (pair) {
+    text('هتل کوالالامپور', 30 + hotelWidth / 2, 513, hotelWidth - 10, 20);
+    text('هتل ' + pair.name, 30 + hotelWidth * 1.5, 513, hotelWidth - 10, 20);
+    text('درجه', priceStart - 41, 513, 78, 19);
+  } else {
+    text('هتل', 52, 513, 270, 20, cream, 'left');
+    text(kuala ? 'درجه' : 'منطقه', area, 513, 108, 19);
+    text(kuala ? 'نوع اتاق' : 'خدمات', service, 513, 122, 19);
+  }
   keys.forEach((key, i) =>
     text(labels[key], priceStart + (i + 0.5) * pw, 513, pw - 8, 19),
   );
@@ -199,19 +254,34 @@ function render(data, groups, photo, logo, page, total) {
     const h = g.hotels[0];
     const print = (s, x, w, align = 'center', size = fs) =>
       text(s, x, cy, w, size, '#121b1e', align, 'Georgia, Tahoma, serif');
-    print(h.hotel, 52, area - (kuala ? 90 : 118), 'left', fs * 0.92);
-    print(
-      kuala ? h.stars || '—' : window.TEMPLATES['antalya-jahan'].hotelArea(h),
-      area,
-      110,
-    );
-    print(
-      kuala
-        ? h.room || h.service || '—'
-        : [h.stars, h.service].filter(Boolean).join(' / '),
-      service,
-      kuala ? 156 : 122,
-    );
+    if (pair) {
+      for (const [index, hotel] of g.hotels.entries()) {
+        const x = 30 + hotelWidth * index;
+        print(hotel.hotel, x + 9, hotelWidth - 17, 'left', fs * 0.85);
+        rect(x + hotelWidth, y, 1, rowHeight, '#07253122');
+      }
+      print(
+        g.hotels.map((hotel) => hotel.stars || '—').join(' / '),
+        priceStart - 41,
+        74,
+        'center',
+        fs * 0.85,
+      );
+    } else {
+      print(h.hotel, 52, area - (kuala ? 90 : 118), 'left', fs * 0.92);
+      print(
+        kuala ? h.stars || '—' : window.TEMPLATES['antalya-jahan'].hotelArea(h),
+        area,
+        110,
+      );
+      print(
+        kuala
+          ? h.room || h.service || '—'
+          : [h.stars, h.service].filter(Boolean).join(' / '),
+        service,
+        kuala ? 156 : 122,
+      );
+    }
     keys.forEach((key, j) => {
       const x = priceStart + j * pw;
       if (key === 'double') rect(x, y, pw, rowHeight, '#dfaa4944');
@@ -292,12 +362,13 @@ function render(data, groups, photo, logo, page, total) {
   c.restore();
   return canvas;
 }
-export async function exportSingle(data) {
-  const kuala = data.template === 'kuala-niyayesh';
+export async function exportUnbranded(data) {
+  const pair = pairs[data.template];
+  const kuala = !!pair || data.template === 'kuala-niyayesh';
   if (
     (!kuala && data.template !== 'antalya-niyayesh') ||
     !data.groups.length ||
-    data.groups.some((g) => g.hotels.length !== 1)
+    data.groups.some((g) => g.hotels.length !== (pair ? 2 : 1))
   )
     throw Error('Unsupported destination');
   const font = new FontFace(
@@ -309,6 +380,7 @@ export async function exportSingle(data) {
   const photo = await load(
     kuala ? 'assets/kuala-skyline.webp' : 'assets/antalya-marina.webp',
   );
+  const panorama = pair ? await load('assets/kuala-pairs.webp') : null;
   const airline =
     data.airlineLogo ||
     (window.PackageAirlineLogo.isAirtour(data.airline)
@@ -321,7 +393,11 @@ export async function exportSingle(data) {
           .catch(() => null)
       : null;
   const name = (
-    (kuala ? 'کوالالامپور-' : 'آنتالیا-') +
+    (pair
+      ? 'کوالالامپور-' + pair.name + '-'
+      : kuala
+        ? 'کوالالامپور-'
+        : 'آنتالیا-') +
     data.date.slice(0, 60) +
     '-بدون لوگو'
   ).replace(/[\\/:*?"<>|]/g, '-');
@@ -336,6 +412,7 @@ export async function exportSingle(data) {
       logo,
       i + 1,
       pages,
+      panorama,
     );
     const blob = await new Promise((resolve) =>
       canvas.toBlob(resolve, 'image/png'),
@@ -355,4 +432,4 @@ export async function exportSingle(data) {
 }
 
 // Compatibility for already-open workbench frames.
-export { exportSingle as exportAntalya };
+export { exportUnbranded as exportAntalya, exportUnbranded as exportSingle };

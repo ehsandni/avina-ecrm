@@ -1,3 +1,7 @@
+## Kuala Lumpur combined daily unbranded export (PC-A, 2027-01-01)
+
+The daily unbranded option now covers Kuala Lumpur with Singapore, Penang or Langkawi. Each row keeps the selected hotel pair, both star ratings and the combined rates. The renderer uses destination artwork and a shared Antalya-style layout. Deploy the API and public generator files together. No migration.
+
 ## Kuala Lumpur daily unbranded export (PC-A, 2027-01-01)
 
 Standalone Kuala Lumpur uses the daily unbranded download option with the Antalya poster layout, a generated skyline background, star and room columns, infant fare and commission. One PNG accommodates up to 80 rows by extending the table. Combined destinations remain excluded. The existing antalyaBanner field controls this option for compatibility. Deploy API and generator assets together. No migration.
