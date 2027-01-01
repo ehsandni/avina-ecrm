@@ -119,12 +119,20 @@ export class CharterExcelPricingService {
     return buildFloatingTourTemplate(tour.package, destinations, true);
   }
 
-  async read(tourId: string, actor: AuthenticatedActor) {
+  async read(
+    tourId: string,
+    actor: AuthenticatedActor,
+    publicationId?: string,
+  ) {
     const { tour, destinationName } = await this.pricing.tourCostGrid(
       tourId,
       actor,
     );
-    const current = await this.latest(tour.id);
+    const current = publicationId
+      ? await this.database.client.packagePricingCharterExcelVersion.findFirst({
+          where: { id: publicationId, tourDepartureId: tour.id },
+        })
+      : await this.latest(tour.id);
     return {
       version: current?.version ?? 0,
       rows:

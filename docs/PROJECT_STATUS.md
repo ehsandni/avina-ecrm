@@ -1,3 +1,9 @@
+## Daily sales history and downloads (PC-A, 2027-01-01)
+
+Today includes valid upcoming departures published earlier. Earlier Tehran dates list that day's publications within one calendar month. Existing branch, tour revision and active package filters still apply. Floating catalogs expose their current revision only.
+
+Generated workbench files are stored per account, publication and format in DOCUMENTS_STORAGE_ROOT/daily-sales-outputs. Mount writable persistent storage on each API instance (shared for multiple replicas). Cleanup runs at startup and hourly, based on departure or file creation for undated outputs. Pricing, source publications and contracts are retained. Bump the daily-v1 cache namespace and daily-cache-v1 frame revision when changing output rendering. No database migration. Tested 18 API and 27 generator cases.
+
 ## Combined stay prices (PC-A, 2026-12-30)
 
 The pricing preview keeps the shared categories in one scrollable row with currency symbols. Per-room fields override the mobile table minimum width. Rechecking stored and copied selections excludes missing categories and stale overrides while retaining explicit free rates. Web pricing and translation tests passed (235). No migration or API change.

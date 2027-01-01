@@ -186,10 +186,11 @@ globalThis.CharterExport = (() => {
       ['تاریخ شروع پکیج و تعداد شب', start + ' · ' + (details.nights || '—') + ' شب'],
     ].map(([label, value], i) => row(['', label, value], first + i)).join('');
   }
-  function save(groups, cards, unit, details) {
+  function save(groups, cards, unit, details, blobOnly=false) {
     const blob = new Blob([workbook(groups, cards, unit, details)], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
+    if (blobOnly) return blob;
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = 'charter-package.xlsx';

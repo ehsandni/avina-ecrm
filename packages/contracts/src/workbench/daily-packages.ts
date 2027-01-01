@@ -17,3 +17,12 @@ export interface WorkbenchDailyPackagesResponseV1 {
 export interface WorkbenchDailyPackageOptionsV1 {
   data: { id: string; name: string }[];
 }
+
+/** Inclusive lower bound, clamped for shorter calendar months. */
+export function dailyPackageHistoryStart(today: string) {
+  const day = new Date(today);
+  const target = day.getUTCDate();
+  day.setUTCDate(0);
+  day.setUTCDate(Math.min(target, day.getUTCDate()));
+  return day.toISOString().slice(0, 10);
+}

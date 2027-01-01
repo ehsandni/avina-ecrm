@@ -1,4 +1,5 @@
 'use client';
+import { dailyPackageHistoryStart } from '@nora/contracts';
 import { useEffect, useState } from 'react';
 import {
   FileSpreadsheet,
@@ -32,7 +33,10 @@ const day = new Intl.DateTimeFormat('fa-IR', {
 type Row = Awaited<ReturnType<typeof api.releasedPackages>>['data'][number];
 
 export function WorkbenchDailyPackages() {
-  const [date, setDate] = useState(() => tehranDay(new Date())!);
+  const [today, setToday] = useState(() => tehranDay(new Date())!);
+  const [selected, setDate] = useState('');
+  const minimum = dailyPackageHistoryStart(today);
+  const date = selected && selected >= minimum ? selected : today;
   const [search, setSearch] = useState('');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState('');
@@ -57,7 +61,11 @@ export function WorkbenchDailyPackages() {
     }
     void load();
     const update = () => {
-      if (!document.hidden) void load();
+      if (!document.hidden) {
+        const now = tehranDay(new Date())!;
+        if (now !== today) setToday(now);
+        else void load();
+      }
     };
     const interval = setInterval(update, 60000);
     window.addEventListener('focus', update);
@@ -66,7 +74,7 @@ export function WorkbenchDailyPackages() {
       clearInterval(interval);
       window.removeEventListener('focus', update);
     };
-  }, [date, refresh]);
+  }, [date, refresh, today]);
   useEffect(() => {
     if (!job) return;
     const frame = document.createElement('iframe');
@@ -84,29 +92,71 @@ export function WorkbenchDailyPackages() {
         );
       setJob(null);
     };
+    const deliver = (blob: Blob) => {
+      const extension =
+        job.kind === 'excel'
+          ? 'xlsx'
+          : blob.type === 'application/zip'
+            ? 'zip'
+            : 'png';
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download =
+        [job.row.title, job.row.startsOn, job.kind].filter(Boolean).join('-') +
+        '.' +
+        extension;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    };
     const receive = (e: MessageEvent) => {
       if (
         e.source === frame.contentWindow &&
         e.origin === location.origin &&
         e.data?.type === 'rubi-package-export'
-      )
-        finish(e.data.ok === true);
+      ) {
+        if (
+          !current ||
+          !e.data.ok ||
+          !(e.data.blob instanceof Blob) ||
+          !e.data.blob.size
+        )
+          return finish(false);
+        const blob: Blob = e.data.blob;
+        deliver(blob);
+        void api
+          .saveReleasedFile(date, job.row.id, job.kind, blob)
+          .catch(() => {
+            if (current)
+              setError('فایل دانلود شد ولی ذخیره روی سرور انجام نشد.');
+          })
+          .finally(() => finish(true));
+      }
     };
     window.addEventListener('message', receive);
     const timeout = setTimeout(() => finish(false), 120000);
-    void api
-      .releasedOutput(date, job.row.id)
-      .then((data) => {
-        if (!current) return;
-        frame.onload = () =>
-          frame.contentWindow?.postMessage(
-            { type: 'daily-output', kind: job.kind, data },
-            location.origin,
-          );
-        frame.src = '/package-generator/index.html?v=daily-antalya-1230';
-        document.body.appendChild(frame);
-      })
-      .catch(() => finish(false));
+    async function loadFile(row: Row, kind: string) {
+      const cached = await api
+        .releasedFile(date, row.id, kind)
+        .catch(() => null);
+      if (!current) return;
+      if (cached?.size) {
+        deliver(cached);
+        finish(true);
+        return;
+      }
+      const data = await api.releasedOutput(date, row.id);
+      if (!current) return;
+      frame.onload = () =>
+        frame.contentWindow?.postMessage(
+          { type: 'daily-output', kind, data },
+          location.origin,
+        );
+      frame.src = '/package-generator/index.html?v=daily-cache-v1';
+      document.body.appendChild(frame);
+    }
+    void loadFile(job.row, job.kind).catch(() => finish(false));
     return () => {
       current = false;
       clearTimeout(timeout);
@@ -138,14 +188,32 @@ export function WorkbenchDailyPackages() {
           className="flex items-center gap-2 text-sm"
           data-publication-date=""
         >
-          <span className="whitespace-nowrap">تاریخ انتشار</span>
+          <span className="whitespace-nowrap">
+            {date === today ? 'همهٔ حرکت‌های پیش رو' : 'تاریخ انتشار'}
+          </span>
+          {date !== today && (
+            <Button
+              variant="outline"
+              disabled={!!job}
+              onClick={() => {
+                setRows(null);
+                setError('');
+                setDate('');
+              }}
+            >
+              امروز
+            </Button>
+          )}
           <div className="w-44">
             <DatePicker
+              minimumDate={minimum}
+              maximumDate={today}
               value={date}
               onChange={(v) => {
                 if (v && v !== date && !job) {
                   setRows(null);
-                  setDate(v);
+                  setError('');
+                  setDate(v === today ? '' : v);
                 }
               }}
             />
@@ -167,7 +235,7 @@ export function WorkbenchDailyPackages() {
         <span>نام پکیج</span>
         <span>تاریخ حرکت</span>
         <span>مدت اقامت</span>
-        <span>ساعت انتشار</span>
+        <span>زمان انتشار</span>
         <span>دانلود فایل‌ها</span>
       </div>
       {!visible ? (
@@ -176,7 +244,9 @@ export function WorkbenchDailyPackages() {
         <p className="p-8 text-center text-sm">
           {search
             ? 'پکیجی با این نام پیدا نشد.'
-            : 'در این تاریخ پکیجی منتشر نشده است.'}
+            : date === today
+              ? 'پکیج معتبری برای حرکت‌های پیش رو وجود ندارد.'
+              : 'در این تاریخ پکیجی منتشر نشده است.'}
         </p>
       ) : (
         visible.map((row) => (
@@ -197,6 +267,7 @@ export function WorkbenchDailyPackages() {
             <span>{row.nights.toLocaleString('fa-IR')} شب</span>
             <span>
               <span className="xl:hidden">انتشار </span>
+              {day.format(new Date(row.publishedAt))} ·{' '}
               {time.format(new Date(row.publishedAt))}
             </span>
             <div className="col-span-3 flex flex-wrap gap-2 xl:col-span-1">
@@ -228,7 +299,7 @@ export function WorkbenchDailyPackages() {
                       <Picture size={16} />
                     )}
                     {job?.row.id === row.id && job.kind === kind
-                      ? 'در حال ساخت…'
+                      ? 'در حال دریافت…'
                       : label}
                   </button>
                 ))}
