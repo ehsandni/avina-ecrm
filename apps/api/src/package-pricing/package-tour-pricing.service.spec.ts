@@ -127,6 +127,9 @@ describe('PackageTourPricingService', () => {
     }));
     const tx = {
       $queryRaw: vi.fn(),
+      tourDeparture: {
+        findMany: async () => [{ id: 'tour-1' }, { id: 'tour-2' }],
+      },
       packagePricingTourDraft: { findUnique: vi.fn().mockResolvedValue(draft) },
       packagePricingTourPublishedVersion: {
         findFirst: vi.fn().mockResolvedValue(null),
@@ -242,6 +245,10 @@ describe('PackageTourPricingService', () => {
     ]);
     await expect(grouped.publish('draft-1', command, actor)).rejects.toThrow();
     expect(create).toHaveBeenCalledTimes(3);
+    find.mockResolvedValueOnce({ ...groupDraft, priceSetKey: null });
+    await grouped.publish('draft-1', command, actor);
+    expect(create).toHaveBeenCalledTimes(4);
+    expect(create.mock.calls.at(-1)?.[0].data.draftId).toBe('draft-1');
     Object.assign(draft, {
       rialConversion: { IRR: '1', EUR: '100', GBP: '200' },
     });
@@ -794,7 +801,14 @@ it('saves one flight rate and the same room sale for different source IDs in one
   const pricing = {
     tourCostGrid: vi.fn(async (_id, _actor, peers) => {
       peers.push(peer);
-      return { ...grid, tour: { ...grid.tour, priceGroupId: 'tour-1' } };
+      return {
+        ...grid,
+        tour: {
+          ...grid.tour,
+          priceGroupId: 'tour-1',
+          pricePeriods: [{ id: 'tour-1' }, { id: 'tour-2' }],
+        },
+      };
     }),
   } as unknown as PackagePricingService;
   let saved: unknown;
@@ -804,6 +818,10 @@ it('saves one flight rate and the same room sale for different source IDs in one
   );
   const tx = {
     $queryRaw: vi.fn(),
+    tourDeparture: {
+      findMany: async () => [{ id: 'tour-1' }, { id: 'tour-2' }],
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+    },
     packagePricingTourDraft: {
       findUnique: vi.fn().mockResolvedValue(null),
       create,
@@ -841,6 +859,24 @@ it('saves one flight rate and the same room sale for different source IDs in one
     roomSaleOverrides: [{ hotelRateId: 'rate-2', amount: '420.00' }],
   });
   expect(two.adultFlightSale.toString()).toBe('250');
+  expect(tx.tourDeparture.updateMany).not.toHaveBeenCalled();
+  await expect(
+    service.save({ ...saveInput, singlePeriodGroupId: 'stale' }, actor),
+  ).rejects.toThrow();
+  await service.save(
+    {
+      ...saveInput,
+      adultFlightSale: '310',
+      singlePeriodGroupId: 'tour-1',
+      expectedPeriodIds: ['tour-1', 'tour-2'],
+    },
+    actor,
+  );
+  expect(create).toHaveBeenCalledTimes(3);
+  const single = create.mock.calls[2]![0].data;
+  expect(single.priceSetKey).toBeNull();
+  expect(single.adultFlightSale.toString()).toBe('310');
+  expect(tx.tourDeparture.updateMany).not.toHaveBeenCalled();
 });
 
 it('lists only departures with a published hotel price available for contract sales', async () => {
@@ -916,4 +952,60 @@ it('lists only departures with a published hotel price available for contract sa
       permissions: [],
     } as never),
   ).rejects.toThrow();
+});
+
+it('allows explicit separation without available purchase rates, checking branch and group membership', async () => {
+  const tour = {
+    id: 'a',
+    priceGroupId: 'a',
+    branchId: 'branch-a',
+    packageId: 'p',
+  };
+  const findFirst = vi.fn().mockResolvedValue(tour);
+  const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+  const tx = {
+    $queryRaw: vi.fn(),
+    tourDeparture: {
+      findMany: async () => ['a', 'b', 'c'].map((id) => ({ id })),
+      updateMany,
+    },
+  };
+  const service = new PackageTourPricingService(
+    {
+      client: {
+        tourDeparture: { findFirst },
+        $transaction: async (write: (arg: typeof tx) => Promise<unknown>) =>
+          write(tx),
+      },
+    } as never,
+    {} as never,
+  );
+  const input = {
+    groupId: 'a',
+    periodIds: ['a', 'b', 'c'],
+    selectedIds: ['b'],
+  };
+  await expect(
+    service.detachPeriods('a', { ...input, periodIds: ['a', 'b'] }, actor),
+  ).rejects.toThrow();
+  await expect(
+    service.detachPeriods('a', { ...input, selectedIds: ['d'] }, actor),
+  ).rejects.toThrow();
+  expect(updateMany).not.toHaveBeenCalled();
+  await service.detachPeriods('a', input, actor);
+  expect(findFirst).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: {
+        id: 'a',
+        branchId: { in: ['branch-a'] },
+        isDeleted: false,
+        isActive: true,
+      },
+    }),
+  );
+  expect(updateMany).toHaveBeenCalledTimes(1);
+  expect(updateMany.mock.calls[0]?.[0]).toMatchObject({
+    where: { id: { in: ['b'] }, priceGroupId: 'a', branchId: 'branch-a' },
+    data: { priceGroupId: null },
+  });
 });

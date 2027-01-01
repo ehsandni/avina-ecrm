@@ -154,7 +154,16 @@ export function buildPackageBannerViewModel(input: {
   batch: PackageTourHotelPurchaseBatchV1;
   publication: PackageTourPublicationV1;
 }): PackageBannerValidation {
-  const { tour, batch, publication } = input;
+  const { batch, publication } = input;
+  const tour =
+    publication.bannerPeriodIds && input.tour.pricePeriods
+      ? {
+          ...input.tour,
+          pricePeriods: input.tour.pricePeriods.filter((p) =>
+            publication.bannerPeriodIds!.includes(p.id),
+          ),
+        }
+      : input.tour;
   const failures: PackageBannerFailure[] = [];
   const route = routeLabels(tour);
   if (!tour.package.destinationId.trim() || !route.destination)

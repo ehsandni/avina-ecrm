@@ -56,6 +56,30 @@ const publication = {
   })),
 } as unknown as PackageTourPublicationV1;
 describe('published package generator transfer', () => {
+  it('prints only dates with the selected published rate and restores single-date output', () => {
+    const periods = ['01', '04', '07'].map((day, i) => ({
+      id: String(i),
+      startsOn: '2026-10-' + day,
+      endsOn: '2026-10-0' + (Number(day) + 2),
+    }));
+    const data = (ids: string[], index = 0) =>
+      packageGeneratorData(
+        {
+          ...grid,
+          tour: {
+            ...grid.tour,
+            ...periods[index],
+            pricePeriods: periods,
+          } as unknown as PackageTourCostGridV1['tour'],
+        },
+        batch,
+        { ...publication, bannerPeriodIds: ids },
+      );
+    expect(data(['0', '1', '2']).date).toBe('۹، ۱۲، ۱۵ مهر');
+    expect(data(['0', '2']).date).toBe('۹، ۱۵ مهر');
+    expect(data(['1'], 1).date).toBe('2026-10-04 — 2026-10-06');
+    expect(data(['0', '1', '2']).date).toBe('۹، ۱۲، ۱۵ مهر');
+  });
   it('includes checked hotels and exact per-person sale prices, excluding costs and profit', () => {
     const data = packageGeneratorData(grid, batch, publication);
     expect(data.groups).toHaveLength(1);

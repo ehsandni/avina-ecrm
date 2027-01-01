@@ -1,3 +1,9 @@
+## Multi-period departures and banners (PC-A, 2027-01-01)
+
+The pricing workspace lists each departure in the selected group. Save and publish one date or the full set. After an individual edit, save the full set again before publishing a new shared rate. Matching published selling terms share a banner within the original group. The workbench and pricing previews filter dates by publication. Manual separation unlinks checked departures even at equal rates. The existing deletion flow removes just one departure from new sales and keeps history.
+
+No migration. Daily output cache namespace and frame revision moved to v2. Targeted tests passed (203 API and 241 web). Verify with future inventory in a test branch before creating any real multi-period offer.
+
 ## Daily sales history and downloads (PC-A, 2027-01-01)
 
 Today includes valid upcoming departures published earlier. Earlier Tehran dates list that day's publications within one calendar month. Existing branch, tour revision and active package filters still apply. Floating catalogs expose their current revision only.

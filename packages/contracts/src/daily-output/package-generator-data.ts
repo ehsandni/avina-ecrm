@@ -217,7 +217,21 @@ export function packageGeneratorData(
   publication: PackageTourPublicationV1,
 ) {
   return {
-    ...buildPackageGeneratorData(grid, batch, publication),
+    ...buildPackageGeneratorData(
+      publication.bannerPeriodIds && grid.tour.pricePeriods
+        ? {
+            ...grid,
+            tour: {
+              ...grid.tour,
+              pricePeriods: grid.tour.pricePeriods.filter((p) =>
+                publication.bannerPeriodIds!.includes(p.id),
+              ),
+            },
+          }
+        : grid,
+      batch,
+      publication,
+    ),
     exportDetails: {
       outboundAt: grid.tour.outbound?.departureAt ?? '',
       returningAt: grid.tour.returning?.departureAt ?? '',

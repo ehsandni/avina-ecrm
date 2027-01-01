@@ -153,7 +153,7 @@ export function WorkbenchDailyPackages() {
           { type: 'daily-output', kind, data },
           location.origin,
         );
-      frame.src = '/package-generator/index.html?v=daily-cache-v1';
+      frame.src = '/package-generator/index.html?v=daily-cache-v2';
       document.body.appendChild(frame);
     }
     void loadFile(job.row, job.kind).catch(() => finish(false));
@@ -262,7 +262,13 @@ export function WorkbenchDailyPackages() {
               {row.title}
             </strong>
             <span>
-              {row.startsOn ? day.format(new Date(row.startsOn)) : 'شناور'}
+              {row.departureDates?.length
+                ? row.departureDates
+                    .map((d) => day.format(new Date(d)))
+                    .join('، ')
+                : row.startsOn
+                  ? day.format(new Date(row.startsOn))
+                  : 'شناور'}
             </span>
             <span>{row.nights.toLocaleString('fa-IR')} شب</span>
             <span>

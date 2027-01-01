@@ -3,7 +3,11 @@ import type {
   PackageTourCostGridV1 as Grid,
   PackageTourDraftSaveV1 as Draft,
 } from '@nora/contracts';
-import { commonPriceGrids, pairedDraft } from './multi-period-pricing';
+import {
+  checkPriceGroup,
+  commonPriceGrids,
+  pairedDraft,
+} from './multi-period-pricing';
 
 function makeGrid(
   id: string,
@@ -160,4 +164,41 @@ describe('multi-period hotel selection', () => {
     Object.assign(line, { amountBasis: 'PERSON_STAY', startsOn: '2027-02-26' });
     expect(() => commonPriceGrids([first, second])).toThrow();
   });
+});
+
+it('moves the group anchor when the first of three dates leaves and refuses stale members', async () => {
+  const writes: unknown[] = [];
+  const tx = {
+    tourDeparture: {
+      findMany: async () => ['a', 'b', 'c'].map((id) => ({ id })),
+      updateMany: async (args: { where: { id: { in: string[] } } }) => {
+        writes.push(args);
+        return { count: args.where.id.in.length };
+      },
+    },
+  };
+  const tour = {
+    id: 'a',
+    priceGroupId: 'a',
+    branchId: 'branch',
+    packageId: 'pkg',
+  };
+  await expect(
+    checkPriceGroup(tx as never, tour as never, ['b'], ['a']),
+  ).rejects.toThrow();
+  expect(writes).toHaveLength(0);
+  await checkPriceGroup(tx as never, tour as never, ['b', 'c'], ['a']);
+  expect(writes).toMatchObject([
+    { where: { id: { in: ['a'] } }, data: { priceGroupId: null } },
+    { where: { id: { in: ['b', 'c'] } }, data: { priceGroupId: 'b' } },
+  ]);
+  writes.length = 0;
+  await checkPriceGroup(tx as never, tour as never, ['b', 'c'], ['a', 'c']);
+  expect(writes).toMatchObject([
+    { where: { id: { in: ['a', 'c'] } }, data: { priceGroupId: null } },
+    { where: { id: { in: ['b'] } }, data: { priceGroupId: null } },
+  ]);
+  await expect(
+    checkPriceGroup(tx as never, tour as never, ['b', 'c'], ['other']),
+  ).rejects.toThrow();
 });

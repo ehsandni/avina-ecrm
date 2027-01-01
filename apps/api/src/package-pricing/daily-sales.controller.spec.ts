@@ -181,3 +181,84 @@ describe('daily releases', () => {
     expect(output.groups[0]).toEqual({ hotels: [{ hotel: 'A' }], prices: {} });
   });
 });
+
+it('lists one file per common publication and invalidates it when one departure leaves', async () => {
+  vi.useFakeTimers().setSystemTime(new Date('2027-01-01T07:00Z'));
+  try {
+    const tours = ['a', 'b', 'c'].map((id, i) => ({
+      id,
+      priceGroupId: 'a' as string | null,
+      packageId: 'p',
+      branchId: 'branch',
+      version: 1,
+      startsOn: new Date('2027-01-0' + (i + 2)),
+      endsOn: new Date('2027-01-0' + (i + 5)),
+      package: { name: 'Antalya', definition: {} },
+      excelPriceVersions: [],
+      pricingDrafts: [
+        {
+          batchId: 'batch-' + id,
+          publications: [
+            {
+              id: 'pub-' + id,
+              tourVersion: 1,
+              publishedAt: new Date('2026-12-31T10:00:00Z'),
+            },
+          ],
+        },
+      ],
+    }));
+    let amount = '500.00';
+    const controller = new DailySalesController(
+      {
+        client: {
+          tourDeparture: { findMany: async () => tours },
+          packagePricingTourPublishedVersion: {
+            findMany: async () =>
+              tours.map((t) => ({
+                id: 'pub-' + t.id,
+                roomPrices: [
+                  {
+                    hotelRate: { hotelId: 'hotel' },
+                    hotelSale: t.id === 'b' ? amount : '500',
+                  },
+                ],
+              })),
+          },
+          floatingTourSaleCatalog: { findMany: async () => [] },
+        },
+      } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const list = async () => {
+      const result = await controller.list(
+        { actor: { branchIds: ['branch'] } } as never,
+        '2027-01-01',
+      );
+      if (!('data' in result)) throw Error();
+      return result.data;
+    };
+    const original = await list();
+    expect(original).toMatchObject([
+      { departureDates: ['2027-01-02', '2027-01-03', '2027-01-04'] },
+    ]);
+    amount = '600';
+    const edited = await list();
+    expect(edited).toHaveLength(2);
+    expect(edited.find((r) => r.departureDates)?.departureDates).toEqual([
+      '2027-01-02',
+      '2027-01-04',
+    ]);
+    expect(edited.map((r) => r.id)).not.toContain(original[0]!.id);
+    expect(edited.find((r) => r.id === 'pub-b')?.startsOn).toBe('2027-01-03');
+    amount = '500';
+    expect(await list()).toHaveLength(1);
+    tours[1]!.priceGroupId = null;
+    expect(await list()).toHaveLength(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});

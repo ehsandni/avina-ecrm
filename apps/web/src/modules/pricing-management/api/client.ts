@@ -307,6 +307,16 @@ export const packagePricingApi = {
       method: 'POST',
       body: JSON.stringify(input),
     }),
+  detachPeriods: (
+    tourId: string,
+    input: { groupId: string; periodIds: string[]; selectedIds: string[] },
+    activeSession: LoginResponse,
+  ) =>
+    request(
+      '/tour-drafts/' + encodeURIComponent(tourId) + '/detach-periods',
+      activeSession,
+      { method: 'POST', body: JSON.stringify(input) },
+    ),
   tourPublications: (
     tourId: string,
     batchId: string,
