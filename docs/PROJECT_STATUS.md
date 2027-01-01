@@ -1,3 +1,7 @@
+## Daily Kuala Lumpur hotel ratings (PC-A, 2027-01-01)
+
+Fill missing Kuala Lumpur poster stars from published hotel profiles by ID, without overriding a supplied rating. Version the cached Kuala banner files so previously rendered blanks are regenerated. After adding public assets to a running Next.js mount, restart web and its network-dependent SEO assistant to register new files. No migration.
+
 ## Kuala Lumpur combined daily unbranded export (PC-A, 2027-01-01)
 
 The daily unbranded option now covers Kuala Lumpur with Singapore, Penang or Langkawi. Each row keeps the selected hotel pair, both star ratings and the combined rates. The renderer uses destination artwork and a shared Antalya-style layout. Deploy the API and public generator files together. No migration.

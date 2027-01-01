@@ -7,10 +7,36 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import {
   DailySalesController,
   dailyRange,
+  fillDailyHotelStars,
   saleOutput,
 } from './daily-sales.controller';
 
 describe('daily releases', () => {
+  it('fills only missing hotel stars in each pair by hotel id', async () => {
+    const groups = [
+      {
+        hotels: [
+          { hotelId: 'kl', stars: '' },
+          { hotelId: 'sg', stars: '5*' },
+        ],
+      },
+      { hotels: [{ hotelId: 'kl' }, { hotelId: 'missing' }] },
+    ];
+    const hotelStarRatings = vi.fn(
+      async () =>
+        new Map([
+          ['kl', 3],
+          ['sg', 4],
+        ]),
+    );
+    await fillDailyHotelStars(groups, { hotelStarRatings });
+    expect(hotelStarRatings).toHaveBeenCalledWith(['kl', 'missing']);
+    expect(groups[0]!.hotels).toMatchObject([{ stars: '3*' }, { stars: '5*' }]);
+    expect(groups[1]!.hotels).toEqual([
+      { hotelId: 'kl', stars: '3*' },
+      { hotelId: 'missing' },
+    ]);
+  });
   afterEach(() => {
     vi.useRealTimers();
   });
