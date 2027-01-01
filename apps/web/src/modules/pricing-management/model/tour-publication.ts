@@ -22,6 +22,16 @@ export function salesHotelGrid(
   };
 }
 
+export function initialPurchaseBatchId(
+  grid: PackageTourCostGridV1,
+  preferred?: string | null,
+) {
+  const batches = grid.purchaseBatches;
+  return (
+    batches.find((item) => item.id === preferred)?.id ?? batches[0]?.id ?? ''
+  );
+}
+
 export function initialTourHotelRateIds(
   grid: PackageTourCostGridV1,
   batchId: string,

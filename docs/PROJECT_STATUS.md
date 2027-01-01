@@ -511,3 +511,7 @@ Published the HR header and timeout fix on the existing production web base with
 ## PC-A ARRIVAL-HOTEL
 
 Tour hotel pricing, publication and stay selection use the outbound arrival calendar day. Flight departure dates are unchanged. Covered overnight and same-day arrivals including both January Kuala Lumpur departures. No migration.
+
+## PC-A FLEXIBLE-TABLE
+
+Flexible hotel rates and combined packs open in the regular pricing workspace. Explicit batch links and saved selections retain priority. No migration.
