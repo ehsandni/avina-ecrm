@@ -241,7 +241,16 @@ it('lists one file per common publication and invalidates it when one departure 
       if (!('data' in result)) throw Error();
       return result.data;
     };
+    tours[0]!.package.name = 'Kuala Lumpur';
     const original = await list();
+    expect(original[0]?.antalyaBanner).toBe(true);
+    Object.assign(tours[0]!.package.definition, {
+      details: { isCombined: true },
+    });
+    expect((await list())[0]?.antalyaBanner).toBe(false);
+    Object.assign(tours[0]!.package.definition, {
+      details: { isCombined: false },
+    });
     expect(original).toMatchObject([
       { departureDates: ['2027-01-02', '2027-01-03', '2027-01-04'] },
     ]);

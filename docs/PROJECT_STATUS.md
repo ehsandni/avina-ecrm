@@ -1,3 +1,7 @@
+## Kuala Lumpur daily unbranded export (PC-A, 2027-01-01)
+
+Standalone Kuala Lumpur uses the daily unbranded download option with the Antalya poster layout, a generated skyline background, star and room columns, infant fare and commission. One PNG accommodates up to 80 rows by extending the table. Combined destinations remain excluded. The existing antalyaBanner field controls this option for compatibility. Deploy API and generator assets together. No migration.
+
 ## Workbench daily download recovery (PC-A, 2027-01-01)
 
 The generator now accepts versioned daily cache frames and returns each file through the same-origin parent message channel. Publish both public/package-generator/app.js and index.html together. No migration or application restart needed for the mounted assets. Chrome generated five files with test data, including Kuala Lumpur Jahan and Niyayesh banners, Excel, a combined banner and unbranded Antalya.

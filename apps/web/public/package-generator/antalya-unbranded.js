@@ -28,9 +28,10 @@ function carrierMark(image) {
   return mark;
 }
 function render(data, groups, photo, logo, page, total) {
+  const kuala = data.template === 'kuala-niyayesh';
   const canvas = document.createElement('canvas');
   const width = 1086,
-    rowHeight = Math.min(40, 576 / groups.length);
+    rowHeight = Math.max(kuala ? 21 : 0, Math.min(40, 576 / groups.length));
   const footer = 548 + Math.ceil(rowHeight * groups.length);
   canvas.width = width * 2;
   canvas.height = (footer + 324) * 2;
@@ -102,7 +103,7 @@ function render(data, groups, photo, logo, page, total) {
     c.restore();
   }
   text(
-    'A   N   T   A   L   Y   A',
+    kuala ? 'K U A L A   L U M P U R' : 'A   N   T   A   L   Y   A',
     884,
     44,
     330,
@@ -112,17 +113,38 @@ function render(data, groups, photo, logo, page, total) {
     'Georgia',
     400,
   );
-  text('آنتالیا', 1040, 155, 470, 140, cream, 'right', 'PosterFa,Tahoma', 900);
+  text(
+    kuala ? 'کوالالامپور' : 'آنتالیا',
+    1040,
+    155,
+    kuala ? 590 : 470,
+    kuala ? 108 : 140,
+    cream,
+    'right',
+    'PosterFa,Tahoma',
+    900,
+  );
   text(dateSlot(data.date), 1040, 250, 156, 28, cream, 'right');
   rect(868, 229, 2, 36, gold);
   text(nightsAndDays(data.duration), 845, 250, 320, 26, cream, 'right');
   rect(38, 280, 2, 110, gold);
-  text('هزینه پرواز', 55, 296, 282, 24, cream, 'left');
+  text(
+    kuala ? 'پرواز بزرگسال' : 'هزینه پرواز',
+    55,
+    296,
+    282,
+    24,
+    cream,
+    'left',
+  );
   fare(cards.adult, 218, 347, 337, 60);
   if (cards.childFlight) {
     const child = roundedCardMoney(cards.childFlight);
     text(
-      'پرواز کودک با تخت  ' + child.value + ' ' + child.unit,
+      (kuala ? 'پرواز کودک  ' : 'پرواز کودک با تخت  ') +
+        child.value +
+        ' ' +
+        child.unit,
       1040,
       367,
       470,
@@ -160,12 +182,12 @@ function render(data, groups, photo, logo, page, total) {
   const left = 30,
     priceStart = keys.length > 3 ? 574 : 644,
     pw = (1056 - priceStart) / keys.length;
-  const area = priceStart - 206,
-    service = priceStart - 70;
+  const area = priceStart - (kuala ? 202 : 206),
+    service = priceStart - (kuala ? 84 : 70);
   rect(left, 492, 1026, 38, ink);
   text('هتل', 52, 513, 270, 20, cream, 'left');
-  text('منطقه', area, 513, 108, 19);
-  text('خدمات', service, 513, 122, 19);
+  text(kuala ? 'درجه' : 'منطقه', area, 513, 108, 19);
+  text(kuala ? 'نوع اتاق' : 'خدمات', service, 513, 122, 19);
   keys.forEach((key, i) =>
     text(labels[key], priceStart + (i + 0.5) * pw, 513, pw - 8, 19),
   );
@@ -177,9 +199,19 @@ function render(data, groups, photo, logo, page, total) {
     const h = g.hotels[0];
     const print = (s, x, w, align = 'center', size = fs) =>
       text(s, x, cy, w, size, '#121b1e', align, 'Georgia, Tahoma, serif');
-    print(h.hotel, 52, area - 118, 'left', fs * 0.92);
-    print(window.TEMPLATES['antalya-jahan'].hotelArea(h), area, 110);
-    print([h.stars, h.service].filter(Boolean).join(' / '), service, 122);
+    print(h.hotel, 52, area - (kuala ? 90 : 118), 'left', fs * 0.92);
+    print(
+      kuala ? h.stars || '—' : window.TEMPLATES['antalya-jahan'].hotelArea(h),
+      area,
+      110,
+    );
+    print(
+      kuala
+        ? h.room || h.service || '—'
+        : [h.stars, h.service].filter(Boolean).join(' / '),
+      service,
+      kuala ? 156 : 122,
+    );
     keys.forEach((key, j) => {
       const x = priceStart + j * pw;
       if (key === 'double') rect(x, y, pw, rowHeight, '#dfaa4944');
@@ -226,7 +258,9 @@ function render(data, groups, photo, logo, page, total) {
   rect(542, 40, 1.5, 102, gold);
   for (const [x, title, card] of [
     [291, 'هزینه نوزاد', cards.infant],
-    [795, 'کودک بدون تخت', cards.small],
+    kuala
+      ? [795, 'کمیسیون', cards.commission]
+      : [795, 'کودک بدون تخت', cards.small],
   ]) {
     text(title, x, 52, 470, 24, gold);
     fare(card, x, 96, 454, 51);
@@ -258,35 +292,41 @@ function render(data, groups, photo, logo, page, total) {
   c.restore();
   return canvas;
 }
-export async function exportAntalya(data) {
+export async function exportSingle(data) {
+  const kuala = data.template === 'kuala-niyayesh';
   if (
-    data.template !== 'antalya-niyayesh' ||
+    (!kuala && data.template !== 'antalya-niyayesh') ||
+    !data.groups.length ||
     data.groups.some((g) => g.hotels.length !== 1)
   )
-    throw Error('Antalya only');
+    throw Error('Unsupported destination');
   const font = new FontFace(
     'PosterFa',
     'url(/fonts/vazirmatn-arabic-wght-normal.woff2)',
     { weight: '100 900' },
   );
   document.fonts.add(await font.load());
-  const photo = await load('assets/antalya-marina.webp');
+  const photo = await load(
+    kuala ? 'assets/kuala-skyline.webp' : 'assets/antalya-marina.webp',
+  );
   const airline =
     data.airlineLogo ||
     (window.PackageAirlineLogo.isAirtour(data.airline)
       ? 'assets/iran-airtour.png'
       : '');
-  const logo = airline
-    ? await load(airline)
-        .then(carrierMark)
-        .catch(() => null)
-    : null;
-  const name = ('آنتالیا-' + data.date.slice(0, 60) + '-بدون لوگو').replace(
-    /[\\/:*?"<>|]/g,
-    '-',
-  );
+  const logo =
+    !kuala && airline
+      ? await load(airline)
+          .then(carrierMark)
+          .catch(() => null)
+      : null;
+  const name = (
+    (kuala ? 'کوالالامپور-' : 'آنتالیا-') +
+    data.date.slice(0, 60) +
+    '-بدون لوگو'
+  ).replace(/[\\/:*?"<>|]/g, '-');
   const files = {},
-    pages = Math.ceil(data.groups.length / 30),
+    pages = Math.ceil(data.groups.length / (kuala ? 80 : 30)),
     count = Math.ceil(data.groups.length / pages);
   for (let i = 0; i < pages; i++) {
     const canvas = render(
@@ -302,7 +342,7 @@ export async function exportAntalya(data) {
     );
     if (!blob) throw Error('PNG export');
     if (pages === 1) return { blob, name: name + '.png' };
-    files['antalya-' + (i + 1) + '.png'] = new Uint8Array(
+    files[(kuala ? 'kuala-' : 'antalya-') + (i + 1) + '.png'] = new Uint8Array(
       await blob.arrayBuffer(),
     );
   }
@@ -313,3 +353,6 @@ export async function exportAntalya(data) {
     name: name + '.zip',
   };
 }
+
+// Compatibility for already-open workbench frames.
+export { exportSingle as exportAntalya };
