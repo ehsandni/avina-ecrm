@@ -231,6 +231,17 @@ export class PackageTourPricingController {
     return this.drafts.save(input, req.actor);
   }
 
+  @Post(':id/detach-periods')
+  @RequirePermissions('package_pricing.period.manage')
+  detach(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body()
+    body: { groupId: string; periodIds: string[]; selectedIds: string[] },
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.drafts.detachPeriods(id, body, req.actor);
+  }
+
   @Post(':draftId/publish')
   @RequirePermissions('package_pricing.read')
   publish(

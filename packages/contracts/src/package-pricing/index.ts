@@ -403,6 +403,9 @@ export interface PackageHotelEventV1 {
 }
 
 export interface PackageTourDraftSaveV1 {
+  /** Save only this departure without changing group membership. */
+  singlePeriodGroupId?: string;
+  expectedPeriodIds?: readonly string[];
   hotelEvent?: PackageHotelEventV1 | null;
   hotelCombinations?: readonly CombinedHotelPackageV1[];
   convertToRial?: boolean;
@@ -432,6 +435,7 @@ export interface PackageTourDraftSaveV1 {
 }
 
 export interface PackageTourDraftV1 extends PackageTourDraftSaveV1 {
+  individualDraft?: boolean;
   /** A saved selection was removed because it has no price for this stay. */
   requiresHotelRateReview?: boolean;
   rialConversion?: Record<string, string> | null;
@@ -459,6 +463,7 @@ export interface PackageTourPublishedRoomPriceV1 {
 }
 
 export interface PackageTourPublicationV1 {
+  bannerPeriodIds?: readonly string[];
   usdPerEur?: string | null;
   hotelEvent?: PackageHotelEventV1 | null;
   hotelCombinations?: readonly CombinedHotelQuoteV1[];

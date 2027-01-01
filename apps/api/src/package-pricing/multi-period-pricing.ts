@@ -1,5 +1,6 @@
 import { tourHotelCheckIn } from '@nora/contracts';
-import { BadRequestException } from '@nestjs/common';
+import type { Prisma } from '@nora/database';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import type {
   PackageTourCostGridV1 as Grid,
   PackageTourHotelPurchaseBatchV1 as Batch,
@@ -298,4 +299,55 @@ export function pairedDraft(input: Draft, from: Grid, to: Grid): Draft {
         }
       : {}),
   };
+}
+
+// Called under the same advisory lock as group save and publication.
+// Compare the exact preview membership before writing any sibling drafts.
+export async function checkPriceGroup(
+  tx: Prisma.TransactionClient,
+  tour: Pick<TourDepartureV1, 'id' | 'priceGroupId' | 'packageId' | 'branchId'>,
+  peerIds: readonly string[],
+  detach: readonly string[] = [],
+) {
+  if (!tour.priceGroupId) return;
+  const where = {
+    branchId: tour.branchId,
+    packageId: tour.packageId,
+    priceGroupId: tour.priceGroupId,
+    isDeleted: false,
+    endsOn: { gte: new Date(new Date().toISOString().slice(0, 10)) },
+  };
+  const members = await tx.tourDeparture.findMany({
+    where,
+    select: { id: true },
+    orderBy: [{ startsOn: 'asc' }, { id: 'asc' }],
+  });
+  const expected = new Set([tour.id, ...peerIds]);
+  if (
+    members.length !== expected.size ||
+    members.some((row) => !expected.has(row.id))
+  )
+    throw new ConflictException(
+      'بازه‌های گروه تغییر کرده‌اند. نوبت را دوباره انتخاب کنید.',
+    );
+  if (!detach.length) return;
+  const selected = new Set(detach);
+  if (selected.size !== detach.length || detach.some((id) => !expected.has(id)))
+    throw new BadRequestException('نسخه در دسترس نیست.');
+  const rest = members.filter((row) => !selected.has(row.id));
+  const leader = rest.find((row) => row.id === tour.priceGroupId) ?? rest[0];
+  const detached = await tx.tourDeparture.updateMany({
+    where: { ...where, id: { in: [...selected] } },
+    data: { priceGroupId: null },
+  });
+  if (detached.count !== selected.size)
+    throw new ConflictException('نسخه در دسترس نیست.');
+  if (rest.length && (rest.length === 1 || leader?.id !== tour.priceGroupId)) {
+    const remaining = await tx.tourDeparture.updateMany({
+      where: { ...where, id: { in: rest.map((row) => row.id) } },
+      data: { priceGroupId: rest.length === 1 ? null : leader!.id },
+    });
+    if (remaining.count !== rest.length)
+      throw new ConflictException('نسخه در دسترس نیست.');
+  }
 }

@@ -1,3 +1,5 @@
+import { publishedRateKeys } from './published-period-rates';
+import { createHash } from 'node:crypto';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { DailyOutputCache, outputType } from './daily-output-cache';
@@ -104,7 +106,12 @@ export class DailySalesController {
       'data' in releases && releases.data.find((item) => item.id === output);
     if (!row || (kind === 'unbranded' && !row.antalyaBanner))
       throw new BadRequestException('نسخه در دسترس نیست.');
-    return this.files.key(req.actor.userId, output, kind, row.startsOn);
+    return this.files.key(
+      req.actor.userId,
+      output,
+      kind,
+      row.departureDates?.at(-1) ?? row.startsOn,
+    );
   }
   @Get('file')
   @Header('Cache-Control', 'private, no-store')
@@ -191,6 +198,9 @@ export class DailySalesController {
         },
         select: {
           id: true,
+          priceGroupId: true,
+          branchId: true,
+          packageId: true,
           startsOn: true,
           outboundOffer: { select: { arrivalAt: true } },
           endsOn: true,
@@ -264,10 +274,11 @@ export class DailySalesController {
       id: string;
       title: string;
       startsOn: string;
+      departureDates?: string[];
       nights: number;
       publishedAt: string;
     }[] = [];
-    for (const t of tours) {
+    const releases = tours.flatMap((t) => {
       const last = [
         ...t.pricingDrafts.flatMap((d) =>
           d.publications.map((p) => ({
@@ -285,7 +296,46 @@ export class DailySalesController {
         last.publishedAt >= day.lt ||
         (live && t.startsOn < new Date(date))
       )
-        continue;
+        return [];
+      return [{ t, last }];
+    });
+    const rates = await publishedRateKeys(
+      this.db,
+      releases
+        .filter(({ t, last }) => t.priceGroupId && last.batch)
+        .map(({ last }) => last.id),
+    );
+    const sets = new Map<string, typeof releases>();
+    for (const entry of releases) {
+      const { t, last } = entry;
+      const key =
+        t.priceGroupId && last.batch
+          ? JSON.stringify([
+              t.branchId,
+              t.packageId,
+              t.priceGroupId,
+              rates.get(last.id) ?? last.id,
+            ])
+          : last.id;
+      const group = sets.get(key) ?? [];
+      group.push(entry);
+      sets.set(key, group);
+    }
+    for (const group of sets.values()) {
+      group.sort(
+        (a, b) => +a.t.startsOn - +b.t.startsOn || a.t.id.localeCompare(b.t.id),
+      );
+      const { t, last } = group[0]!;
+      const departureDates = group.map((member) =>
+        member.t.startsOn.toISOString().slice(0, 10),
+      );
+      const id =
+        group.length === 1
+          ? last.id
+          : 'periods-' +
+            createHash('sha256')
+              .update(JSON.stringify(group.map((m) => m.last.id)))
+              .digest('hex');
       const definition = t.package.definition as unknown as TourPackageV1;
       items.push({
         antalyaBanner:
@@ -293,7 +343,8 @@ export class DailySalesController {
           packageDestinationTemplate(
             destinations.get(definition?.destinationId) ?? t.package.name,
           ) === 'antalya-niyayesh',
-        id: last.id,
+        id,
+        ...(group.length > 1 ? { departureDates } : {}),
         title: t.package.name,
         startsOn: t.startsOn.toISOString().slice(0, 10),
         nights: Math.round(
@@ -303,17 +354,32 @@ export class DailySalesController {
               : t.startsOn)) /
             86400000,
         ),
-        publishedAt: last.publishedAt.toISOString(),
+        publishedAt: new Date(
+          Math.max(...group.map((m) => +m.last.publishedAt)),
+        ).toISOString(),
       });
-      if (output !== last.id) continue;
+      if (output !== id) continue;
       const grid = await this.pricing.tourCostGrid(t.id, actor);
       if (last.batch) {
+        if (grid.tour.pricePeriods) {
+          const ids = new Set(group.map((m) => m.t.id));
+          const periods = grid.tour.pricePeriods.filter((p) => ids.has(p.id));
+          if (periods.length !== ids.size)
+            throw new BadRequestException('نسخه در دسترس نیست.');
+          grid.tour = { ...grid.tour, pricePeriods: periods };
+        } else if (group.length > 1)
+          throw new BadRequestException('نسخه در دسترس نیست.');
         const batch = packageTourSelectionBatch(grid, last.batch);
         const pub = (
           await this.drafts.publications(t.id, last.batch, actor)
-        ).find((p) => p.id === output);
-        if (batch && pub?.id === output)
-          return saleOutput(packageGeneratorData(grid, batch, pub));
+        ).find((p) => p.id === last.id);
+        if (batch && pub)
+          return saleOutput(
+            packageGeneratorData(grid, batch, {
+              ...pub,
+              bannerPeriodIds: group.map((m) => m.t.id),
+            }),
+          );
       } else {
         const result = await this.excel.read(t.id, actor, last.id);
         if (result.version === last.version)

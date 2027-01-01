@@ -901,6 +901,9 @@ it('sells the second grouped departure with its own publication and stays withou
   const publications = new Map<string, Record<string, unknown>>();
   const tx = {
     $queryRaw: vi.fn(),
+    tourDeparture: {
+      findMany: async () => grids.map((g) => ({ id: g.tour.id })),
+    },
     packagePricingTourDraft: {
       findUnique: vi.fn(async ({ where }) => drafts.get(where.id) ?? null),
       create: vi.fn(async ({ data }) => {

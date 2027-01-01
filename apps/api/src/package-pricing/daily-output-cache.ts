@@ -39,7 +39,7 @@ export class DailyOutputCache {
     if (!user || (departure && !/^\d{4}-\d{2}-\d{2}$/.test(departure)))
       throw new BadRequestException();
     const hash = createHash('sha256')
-      .update(JSON.stringify(['daily-v1', user, id, kind]))
+      .update(JSON.stringify(['daily-v2', user, id, kind]))
       .digest('hex');
     return join(this.folder, (departure || 'floating') + '_' + hash);
   }

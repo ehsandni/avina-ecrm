@@ -1,10 +1,15 @@
+import { publishedRateKeys } from './published-period-rates';
 import { tourHotelCheckIn } from '@nora/contracts';
 import {
   currentHotelDraft,
   currentHotelPublication,
 } from './hotel-package-availability';
 import { rebaseHotelDraft } from './hotel-rate-draft-rebase';
-import { pairedBatch, pairedDraft } from './multi-period-pricing';
+import {
+  checkPriceGroup,
+  pairedBatch,
+  pairedDraft,
+} from './multi-period-pricing';
 import type { PackageTourCostGridV1 } from '@nora/contracts';
 import { combinedSaleCompanions } from './combined-sale-companions';
 import {
@@ -1449,18 +1454,55 @@ export class PackageTourPricingService {
       : input.usdPerEur
         ? { EUR_PER_USD: input.usdPerEur }
         : null;
-    const setKey = grid.tour.priceGroupId ? randomUUID() : null;
+    const separate = input.singlePeriodGroupId !== undefined;
+    const expected = input.expectedPeriodIds;
+    const members = (grid.tour.pricePeriods ?? []).map((p) => p.id);
+    if (
+      (separate &&
+        (!grid.tour.priceGroupId ||
+          input.singlePeriodGroupId !== grid.tour.priceGroupId ||
+          !members.includes(grid.tour.id))) ||
+      (expected !== undefined &&
+        (!Array.isArray(expected) ||
+          expected.length !== members.length ||
+          members.some((id) => !expected.includes(id))))
+    )
+      throw new ConflictException(
+        'بازه‌های گروه تغییر کرده‌اند. نوبت را دوباره انتخاب کنید.',
+      );
+    const setKey = grid.tour.priceGroupId && !separate ? randomUUID() : null;
     const write = this.prepareSave(input, grid, actor, rialConversion, setKey);
-    const siblings = peers.map((peer) =>
-      this.prepareSave(
-        pairedDraft(input, grid, peer),
+    const versions =
+      !separate && peers.length && expected
+        ? await this.database.client.packagePricingTourDraft.findMany({
+            where: {
+              branchId: grid.tour.branchId,
+              tourDepartureId: { in: peers.map((p) => p.tour.id) },
+            },
+            select: {
+              tourDepartureId: true,
+              combinedPackId: true,
+              batchId: true,
+              version: true,
+            },
+          })
+        : null;
+    const siblings = (separate ? [] : peers).map((peer) => {
+      const mapped = pairedDraft(input, grid, peer);
+      const version = versions?.find(
+        (p) =>
+          p.tourDepartureId === peer.tour.id &&
+          (p.combinedPackId ?? p.batchId) === mapped.batchId,
+      )?.version;
+      return this.prepareSave(
+        versions ? { ...mapped, expectedVersion: version ?? 0 } : mapped,
         peer,
         actor,
         rialConversion,
         setKey,
-      ),
-    );
-    return this.writeGroup(grid, write, siblings);
+      );
+    });
+    return this.writeGroup(grid, write, siblings, peers);
   }
 
   private prepareSave(
@@ -1778,7 +1820,7 @@ export class PackageTourPricingService {
             where: { id: existing.id },
             data: {
               version: { increment: 1 },
-              ...(setKey ? { priceSetKey: setKey } : {}),
+              priceSetKey: setKey,
               currencyCode: input.currencyCode,
               adultFlightSale: adult,
               adultFlightSaleCurrencyCode: adultCurrency,
@@ -1806,7 +1848,7 @@ export class PackageTourPricingService {
             data: {
               id: randomUUID(),
               tourDepartureId: input.tourDepartureId,
-              ...(setKey ? { priceSetKey: setKey } : {}),
+              priceSetKey: setKey,
               ...(batch.registeredHotelRates &&
               !batch.registeredHotelRates.independent
                 ? { combinedPackId: batch.id }
@@ -1875,10 +1917,52 @@ export class PackageTourPricingService {
     };
   }
 
+  async detachPeriods(
+    tourId: string,
+    body: { groupId: string; periodIds: string[]; selectedIds: string[] },
+    actor: AuthenticatedActor,
+  ) {
+    const tour = await this.database.client.tourDeparture.findFirst({
+      where: {
+        id: tourId,
+        branchId: { in: actor.branchIds },
+        isDeleted: false,
+        isActive: true,
+      },
+      select: { id: true, branchId: true, packageId: true, priceGroupId: true },
+    });
+    if (
+      !tour?.priceGroupId ||
+      body?.groupId !== tour.priceGroupId ||
+      !Array.isArray(body.periodIds) ||
+      !body.periodIds.includes(tourId) ||
+      new Set(body.periodIds).size !== body.periodIds.length ||
+      !Array.isArray(body.selectedIds) ||
+      !body.selectedIds.length
+    )
+      throw new ConflictException(
+        'بازه‌های گروه تغییر کرده‌اند. نوبت را دوباره انتخاب کنید.',
+      );
+    const group = tour.priceGroupId;
+    return this.database.client.$transaction(async (tx) => {
+      await tx.$queryRaw(
+        Prisma.sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${group}, 0))`,
+      );
+      await checkPriceGroup(
+        tx,
+        { ...tour, priceGroupId: group },
+        body.periodIds.filter((id) => id !== tourId),
+        body.selectedIds,
+      );
+      return { ok: true };
+    });
+  }
+
   private writeGroup<T>(
     grid: PackageTourCostGridV1,
     write: (tx: Prisma.TransactionClient) => Promise<T>,
     siblings: ((tx: Prisma.TransactionClient) => Promise<T>)[],
+    peers: PackageTourCostGridV1[],
   ) {
     return this.database.client.$transaction(
       async (tx) => {
@@ -1886,6 +1970,12 @@ export class PackageTourPricingService {
         if (group)
           await tx.$queryRaw(
             Prisma.sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${group}, 0))`,
+          );
+        if (group)
+          await checkPriceGroup(
+            tx,
+            grid.tour,
+            peers.map((peer) => peer.tour.id),
           );
         const result = await write(tx);
         for (const sibling of siblings) await sibling(tx);
@@ -1925,7 +2015,7 @@ export class PackageTourPricingService {
     );
     const write = this.preparePublication(draft, grid, input, actor);
     const siblings = await Promise.all(
-      peers.map(async (peer) => {
+      (draft.priceSetKey ? peers : []).map(async (peer) => {
         const batch = pairedBatch(
           grid,
           peer,
@@ -1946,14 +2036,13 @@ export class PackageTourPricingService {
         if (
           !sibling ||
           !draft.priceSetKey ||
-          sibling.priceSetKey !== draft.priceSetKey ||
-          sibling.version !== draft.version
+          sibling.priceSetKey !== draft.priceSetKey
         )
           throw new ConflictException('نسخه پیش‌نویس قیمت تغییر کرده است.');
         return this.preparePublication(sibling, peer, input, actor);
       }),
     );
-    return this.writeGroup(grid, write, siblings);
+    return this.writeGroup(grid, write, siblings, peers);
   }
 
   private preparePublication(
@@ -2544,11 +2633,60 @@ export class PackageTourPricingService {
       ),
     );
     const available = packageTourSelectionBatch(grid, batchId);
+    let bannerPeriodIds: string[] | undefined;
+    if (
+      grid.tour.priceGroupId &&
+      grid.tour.pricePeriods?.length &&
+      rows.length
+    ) {
+      const tours = await this.database.client.tourDeparture.findMany({
+        where: {
+          id: { in: grid.tour.pricePeriods.map((p) => p.id) },
+          branchId: grid.tour.branchId,
+          priceGroupId: grid.tour.priceGroupId,
+          isDeleted: false,
+          isActive: true,
+        },
+        select: {
+          id: true,
+          version: true,
+          pricingDrafts: {
+            select: {
+              publications: {
+                orderBy: { version: 'desc' },
+                take: 1,
+                select: { id: true, tourVersion: true, publishedAt: true },
+              },
+            },
+          },
+        },
+      });
+      const releases = tours.flatMap((t) => {
+        const last = t.pricingDrafts
+          .flatMap((d) => d.publications)
+          .filter((p) => p.tourVersion === t.version)
+          .sort((a, b) => +b.publishedAt - +a.publishedAt)[0];
+        return last ? [{ tourId: t.id, id: last.id }] : [];
+      });
+      const keys = await publishedRateKeys(
+        this.database,
+        releases.map((r) => r.id),
+      );
+      const key = keys.get(rows[0]!.id);
+      bannerPeriodIds = key
+        ? releases.filter((r) => keys.get(r.id) === key).map((r) => r.tourId)
+        : [tourId];
+    }
     return rows.map((row) => {
       const publication = currentHotelPublication(
         this.toPublication(row),
         available,
       );
+      if (bannerPeriodIds)
+        publication.bannerPeriodIds =
+          row === rows[0] && bannerPeriodIds.includes(tourId)
+            ? bannerPeriodIds
+            : [tourId];
       if (!publication.hotelCombinations?.length) return publication;
       return {
         ...publication,
@@ -2583,6 +2721,7 @@ export class PackageTourPricingService {
       rialConversion: hotelEuroRate(row.rialConversion)
         ? null
         : (row.rialConversion as Record<string, string> | null),
+      individualDraft: row.priceSetKey === null,
       expectedVersion: row.version,
       id: row.id,
       draftVersion: row.version,

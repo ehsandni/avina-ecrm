@@ -1,3 +1,7 @@
+## MULTI-PERIOD-SPLIT / PC-A
+
+Implemented shared and individual pricing, explicit separation, per-date deletion and published-rate banner grouping. Ready for develop.
+
 ## DAILY-PACKAGE-HISTORY / PC-A
 
 Implemented upcoming daily sales, one-month publication history and private persistent download reuse. Pending review for develop.
