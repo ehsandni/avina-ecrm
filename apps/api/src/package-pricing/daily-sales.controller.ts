@@ -58,6 +58,23 @@ export function dailyRange(day: string) {
     throw new BadRequestException('تاریخ انتشار معتبر نیست.');
   return { gte: start, lt: new Date(+start + 86400000) };
 }
+export async function fillDailyHotelStars(
+  groups: readonly {
+    hotels: readonly { hotelId?: string; stars?: string }[];
+  }[],
+  directory: Pick<MasterTravelDirectory, 'hotelStarRatings'>,
+) {
+  const missing = groups
+    .flatMap((g) => g.hotels)
+    .filter((h) => h.hotelId && !h.stars);
+  if (!missing.length) return;
+  const ids = [...new Set(missing.map((h) => h.hotelId!))];
+  const ratings = await directory.hotelStarRatings(ids);
+  for (const hotel of missing) {
+    const stars = ratings.get(hotel.hotelId!);
+    if (stars) hotel.stars = stars + '*';
+  }
+}
 export function saleOutput(
   data: PackageGeneratorData | ExcelPackageGeneratorData | null,
 ) {
@@ -117,7 +134,9 @@ export class DailySalesController {
     return this.files.key(
       req.actor.userId,
       output,
-      kind,
+      kind !== 'excel' && /کوالا|kuala/i.test(row.title)
+        ? kind + '-stars-v1'
+        : kind,
       row.departureDates?.at(-1) ?? row.startsOn,
     );
   }
@@ -171,7 +190,11 @@ export class DailySalesController {
     @Query('date') date: string,
     @Query('output') output?: string,
   ) {
-    return this.releases(req, date, output, !output);
+    const result = await this.releases(req, date, output, !output);
+    if ('groups' in result && result.template?.startsWith('kuala-')) {
+      await fillDailyHotelStars(result.groups, this.directory);
+    }
+    return result;
   }
   private async releases(
     req: AuthenticatedRequest,

@@ -1,3 +1,7 @@
+## KUALA-DAILY-RATINGS / PC-A
+
+Fill missing daily poster ratings from the published hotel directory.
+
 ## KUALA-DAILY-PAIRS / PC-A
 
 Implemented matching unbranded daily exports for Kuala Lumpur with Singapore, Penang or Langkawi.
