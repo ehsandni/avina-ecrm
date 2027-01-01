@@ -304,6 +304,8 @@ describe.skipIf(!url)('independent completion on isolated PostgreSQL', () => {
     });
     const purchase = await db.reservationServicePurchase.create({
       data: {
+        // The payable is dated from the purchase, before the March 1 dispatch.
+        createdAt: new Date('2026-03-01T05:00:00Z'),
         intakeId: intake.id,
         batchId: randomUUID(),
         serviceClientKey: 'test',
