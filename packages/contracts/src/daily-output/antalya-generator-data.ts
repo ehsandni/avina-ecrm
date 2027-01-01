@@ -1,3 +1,4 @@
+import { tourHotelCheckIn } from '../travel/tours';
 import { packageHotelNights } from './package-hotel-nights';
 import { hotelPurchaseParts } from './poster-hotel-purchase';
 import { periodLabel, posterDates } from './period-label';
@@ -156,7 +157,7 @@ export function antalyaGeneratorData(
         row.roomRates?.find((r) => r.roomTypeId === room.roomTypeId)
           ?.occupancyRates ?? [],
         price.currencyCode,
-        grid.tour.startsOn,
+        tourHotelCheckIn(grid.tour),
         grid.tour.endsOn,
       );
     const parts = price.currencyAmounts.map((part) => ({

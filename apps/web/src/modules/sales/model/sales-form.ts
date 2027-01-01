@@ -1,3 +1,4 @@
+import { tourHotelCheckIn } from '@nora/contracts';
 import type { AgencyCommissionSnapshot } from '@nora/contracts';
 import { enforceSalesHotelCapacity } from '@nora/contracts';
 import { HOTEL_JOURNEYS, type HotelJourneyV1 } from '@nora/contracts';
@@ -1305,9 +1306,8 @@ export function salesHotelDate(
 
 export function salesOutboundHotelCheckIn(state: SalesFormState): string {
   if (!salesDirections(state, 'FLIGHT').includes('OUTBOUND')) return '';
-  // A grouped full-stay price includes the booked first night even on an overnight flight.
   if (state.tour?.priceGroupId && !state.legacyContract)
-    return state.tour.startsOn;
+    return tourHotelCheckIn(state.tour);
   const flight = salesFlightSelection(state, 'OUTBOUND');
   return salesHotelDate(
     flight?.arrivalAt ||

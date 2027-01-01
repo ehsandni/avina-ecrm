@@ -1,3 +1,4 @@
+import { tourHotelCheckIn } from '@nora/contracts';
 import type { PackageTourCostGridV1 } from '@nora/contracts';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/surfaces';
@@ -17,7 +18,7 @@ export function MatchingHotelPurchases({
     <Card className="grid gap-3 p-5">
       <h2 className="text-lg font-black">بسته‌های خرید منطبق با تاریخ سفر</h2>
       <p className="text-sm text-muted-foreground">
-        <bdi dir="ltr">{grid.tour.startsOn}</bdi> تا{' '}
+        <bdi dir="ltr">{tourHotelCheckIn(grid.tour)}</bdi> تا{' '}
         <bdi dir="ltr">{grid.tour.endsOn}</bdi> · {grid.nights} شب
       </p>
       <ul className="grid max-h-96 gap-3 overflow-y-auto md:grid-cols-2">

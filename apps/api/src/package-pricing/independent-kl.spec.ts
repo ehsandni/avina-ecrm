@@ -1,5 +1,6 @@
 import { it, expect } from 'vitest';
 import {
+  packageHotelStay,
   independentPairRates,
   registeredCombinedHotelDefinitions,
   quoteCombinedHotels,
@@ -109,3 +110,49 @@ it('pairs four KL nights after overnight arrival with three Singapore nights usi
       .purchaseBatches,
   ).toEqual([]);
 });
+
+it.each([
+  ['2027-01-09', '2027-01-10', '2027-01-17'],
+  ['2027-01-30', '2027-01-31', '2027-02-07'],
+  ['2027-01-10', '2027-01-10', '2027-01-17'],
+])(
+  'prices seven hotel nights from arrival for departure %s',
+  async (startsOn, checkIn, endsOn) => {
+    const tour = {
+      id: 'trip',
+      branchId: 'branch',
+      startsOn,
+      endsOn,
+      outbound: { arrivalAt: checkIn + 'T01:00:00+03:30' },
+      package: { hotelIds: [], destinationId: 'any-city' },
+    };
+    const svc = new PackagePricingService(
+      {} as never,
+      {} as never,
+      {} as never,
+      { pricingDeparture: async () => tour } as never,
+      {
+        forTour: async (
+          _branch: string,
+          _ids: string[],
+          start: string,
+          end: string,
+        ) =>
+          start === checkIn && end === endsOn
+            ? [{ id: 'seven', flexibleNights: 7, rows: [] }]
+            : [],
+      } as never,
+      { paidCostsForOffers: async () => [] } as never,
+    );
+    const grid = await svc.tourCostGrid('trip', {
+      branchIds: ['branch'],
+    } as never);
+    expect(grid.tour.startsOn).toBe(startsOn);
+    expect(grid.nights).toBe(7);
+    expect(packageHotelStay(grid, 'seven')).toEqual({
+      checkIn,
+      checkOut: endsOn,
+    });
+    expect(grid.purchaseBatches[0]?.id).toBe('seven');
+  },
+);

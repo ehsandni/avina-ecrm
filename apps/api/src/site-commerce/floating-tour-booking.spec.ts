@@ -207,3 +207,20 @@ describe('published floating checkout', () => {
     ).toEqual([]);
   });
 });
+
+it('keeps the published return when the outbound arrives next day', async () => {
+  const flightSchedule = {
+    ...row.flightSchedule,
+    outbound: { ...outbound, arrivalAt: '2035-10-01T22:30:00Z' },
+  };
+  const [choice] = await floatingWebsiteRooms(
+    { ...product, dated: [{ ...row, flightSchedule }] } as never,
+    { IRR: '1', EUR: '600000' },
+    references as never,
+  );
+  expect(choice).toMatchObject({
+    checkIn: '2035-10-02',
+    checkOut: '2035-10-08',
+    stays: [{ nights: 6, checkIn: '2035-10-02' }],
+  });
+});

@@ -1,3 +1,4 @@
+import { tourHotelCheckIn } from '@nora/contracts';
 import { BadRequestException } from '@nestjs/common';
 import type {
   PackageTourCostGridV1 as Grid,
@@ -39,7 +40,8 @@ type Source = { batch: Batch; entries: Map<string, number[]> };
 /** Each key represents a whole tariff, including child bands, meals and the ordered rooms.
  * Window and source IDs may differ, but each projection must cover its own ticket dates. */
 function sources(grid: Grid): Source[] {
-  const { startsOn, endsOn } = grid.tour;
+  const { endsOn } = grid.tour;
+  const startsOn = tourHotelCheckIn(grid.tour);
   return grid.purchaseBatches.flatMap((batch) => {
     const registered = batch.registeredHotelRates;
     const entries = new Map<string, number[]>();

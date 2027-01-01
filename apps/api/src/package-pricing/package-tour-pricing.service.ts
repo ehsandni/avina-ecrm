@@ -1,3 +1,4 @@
+import { tourHotelCheckIn } from '@nora/contracts';
 import {
   currentHotelDraft,
   currentHotelPublication,
@@ -1994,16 +1995,16 @@ export class PackageTourPricingService {
       batch.currencyCode !== draft.currencyCode ||
       (!combined &&
         (batch.method === 'CHECK_IN'
-          ? batch.checkIn > grid.tour.startsOn ||
-            batch.checkOut <= grid.tour.startsOn
+          ? batch.checkIn > tourHotelCheckIn(grid.tour) ||
+            batch.checkOut <= tourHotelCheckIn(grid.tour)
           : !(
-              (batch.checkIn <= grid.tour.startsOn &&
+              (batch.checkIn <= tourHotelCheckIn(grid.tour) &&
                 batch.checkOut >= grid.tour.endsOn) ||
-              (batch.checkIn >= grid.tour.startsOn &&
+              (batch.checkIn >= tourHotelCheckIn(grid.tour) &&
                 batch.checkOut <= grid.tour.endsOn &&
                 batch.checkIn < batch.checkOut)
             ))) ||
-      dateSpan(grid.tour.startsOn, grid.tour.endsOn) !== grid.nights
+      dateSpan(tourHotelCheckIn(grid.tour), grid.tour.endsOn) !== grid.nights
     )
       throw new UnprocessableEntityException(
         'بازه خرید هتل یا ارز آن دیگر معتبر نیست.',

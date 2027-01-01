@@ -1,3 +1,4 @@
+import { tourHotelCheckIn } from '../travel/tours';
 import type { PackageTourCostGridV1, PackagePublishedSaleV1 } from './index';
 import {
   buildHotelOnlyPackageCompositions,
@@ -297,7 +298,7 @@ export function combinedHotelOptions(
 ) {
   const stay = tourStayPeriods(
     grid.tour.package,
-    grid.tour.startsOn,
+    tourHotelCheckIn(grid.tour),
     grid.tour.endsOn,
     grid.tour.outbound?.destinationId,
   )[index];
@@ -345,7 +346,7 @@ export function quoteCombinedHotels(
   }
   const periods = tourStayPeriods(
     grid.tour.package,
-    grid.tour.startsOn,
+    tourHotelCheckIn(grid.tour),
     grid.tour.endsOn,
     grid.tour.outbound?.destinationId,
   );

@@ -1,4 +1,5 @@
 'use client';
+import { tourHotelCheckIn } from '@nora/contracts';
 import { useMemo, useState } from 'react';
 import {
   combinedHotelOptions,
@@ -31,7 +32,7 @@ export function CombinedHotelPackages({
     () =>
       tourStayPeriods(
         grid.tour.package,
-        grid.tour.startsOn,
+        tourHotelCheckIn(grid.tour),
         grid.tour.endsOn,
       ).map((stay, index) => ({
         stay,

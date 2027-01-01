@@ -1,3 +1,4 @@
+import { tourHotelCheckIn } from '@nora/contracts';
 import { BadRequestException } from '@nestjs/common';
 import {
   packageRoomCode,
@@ -53,10 +54,11 @@ export function charterExcelSales(
         (stay) => !Number.isInteger(stay.nights) || stay.nights < 1,
       ) ||
       row.stays.reduce((sum, stay) => sum + stay.nights, 0) !==
-        (Date.parse(tour.endsOn) - Date.parse(tour.startsOn)) / 86400000
+        (Date.parse(tour.endsOn) - Date.parse(tourHotelCheckIn(tour))) /
+          86400000
     )
       fail('جمع شب‌های اقامت با نوبت چارتر مطابقت ندارد.');
-    let cursor = tour.startsOn;
+    let cursor = tourHotelCheckIn(tour);
     const stays = row.stays.map((stay) => {
       const period = {
         checkIn: cursor,

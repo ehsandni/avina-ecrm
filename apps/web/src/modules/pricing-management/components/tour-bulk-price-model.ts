@@ -1,3 +1,4 @@
+import { tourHotelCheckIn } from '@nora/contracts';
 import {
   buildHotelOnlyPackageCompositions,
   hotelNights,
@@ -69,7 +70,7 @@ export function describeDeparture(tour: TourDepartureV1) {
     tour.returning?.serviceNumber
       ? `برگشت ${tour.returning.serviceNumber}`
       : '',
-    `${hotelNights(tour.startsOn, tour.endsOn)} شب`,
+    `${hotelNights(tourHotelCheckIn(tour), tour.endsOn)} شب`,
   ]
     .filter(Boolean)
     .join(' · ');

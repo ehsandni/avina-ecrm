@@ -1,3 +1,4 @@
+import { tourHotelCheckIn } from '@nora/contracts';
 import { createHash } from 'node:crypto';
 import {
   packageRoomCode,
@@ -6,7 +7,6 @@ import {
   hotelStayPriceAdults,
   hotelStayPriceChildAges,
   childTariffBoard,
-  ticketCalendarDate,
   tourDestinationIds,
   tourStayPeriods,
   type CombinedHotelRatePackSummaryV1,
@@ -22,7 +22,7 @@ export function registeredCombinedHotelBatch(
   const { destinations, rates } = pack.itinerary;
   const cities = tourDestinationIds(tour.package);
   const entryCity = tour.outbound.destinationId;
-  const day = ticketCalendarDate(tour.outbound.departureAt);
+  const day = tourHotelCheckIn(tour);
   if (
     !tour.package.details?.isCombined ||
     pack.branchId !== tour.branchId ||
@@ -31,7 +31,7 @@ export function registeredCombinedHotelBatch(
         pack.checkIn,
         pack.checkOut,
         pack.flexibleNights,
-        tour.startsOn,
+        day,
         tour.endsOn,
       )) ||
     day < pack.checkIn ||
@@ -46,7 +46,7 @@ export function registeredCombinedHotelBatch(
       ...tour.package,
       details: { ...tour.package.details, version: 1, destinations },
     },
-    tour.startsOn,
+    day,
     tour.endsOn,
     entryCity,
   );
