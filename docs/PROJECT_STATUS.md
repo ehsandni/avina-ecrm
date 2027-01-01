@@ -1,6 +1,6 @@
 ## Develop CI calendar rollover (PC-A, 2027-01-01)
 
-The pending sales event assertions use the same end date as the test ledger period. The broker receipt fixture creates its purchase before dispatch in March 2026. Signatory polling tests now control the clock and check an expired clean document. Web and standalone English catalogues include the new Kuala Lumpur poster labels. No production financial or eligibility rules, schema or dependencies changed.
+The pending sales event assertions use the same end date as the test ledger period. The broker and exchange tests include live purchase timestamps in the test period. The reservation test checks that one payable exists after replay. Signatory polling tests now control the clock and check an expired clean document. Web and standalone English catalogues include the new Kuala Lumpur poster labels. No production financial or eligibility rules, schema or dependencies changed.
 
 ## Daily Kuala Lumpur hotel ratings (PC-A, 2027-01-01)
 

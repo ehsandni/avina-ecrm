@@ -1,3 +1,4 @@
+import { fixtureEnd } from './financial-fixture-dates';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabaseClient, type DatabaseClient } from '@nora/database';
@@ -113,7 +114,7 @@ describe.skipIf(!enabled)(
           fiscalYearId: year.id,
           isDefault: true,
           startDate: '2026-01-01',
-          endDate: '2026-12-31',
+          endDate: fixtureEnd,
         },
       });
       if (period.status !== 'OPEN')
@@ -219,7 +220,7 @@ describe.skipIf(!enabled)(
           paymentMethodId: methodId,
           paidAmount: amount,
           exchangeRateToIrr: '1',
-          transferAt: '2026-11-08T10:00:00.000Z',
+          transferAt: new Date().toISOString(),
         },
       };
     }

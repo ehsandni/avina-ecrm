@@ -1,6 +1,6 @@
 ## CI-YEAR-ROLLOVER / PC-A
 
-Aligned accounting workflow and completion test dates, fixed the proof polling clock and synced English poster labels for develop CI. No database or dependency change.
+Aligned accounting workflow, completion and exchange office fiscal fixtures, fixed the proof polling clock and synced English poster labels for develop CI. No database or dependency change.
 
 ## KUALA-DAILY-RATINGS / PC-A
 
