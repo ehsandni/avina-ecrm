@@ -746,7 +746,7 @@ describe.skipIf(!url)(
             tx,
             branchId,
             '2026-01-01',
-            '2026-12-31',
+            fixtureEnd,
           ),
         ),
       ).toBe(true);
@@ -760,7 +760,7 @@ describe.skipIf(!url)(
             tx,
             branchId,
             '2026-01-01',
-            '2026-12-31',
+            fixtureEnd,
           ),
         ),
       ).toBe(false);

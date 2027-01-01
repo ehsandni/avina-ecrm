@@ -1,3 +1,7 @@
+## Develop CI calendar rollover (PC-A, 2027-01-01)
+
+The pending sales event assertions use the same end date as the test ledger period. Signatory polling tests now control the clock and check an expired clean document. Web and standalone English catalogues include the new Kuala Lumpur poster labels. No production financial or eligibility rules, schema or dependencies changed.
+
 ## Daily Kuala Lumpur hotel ratings (PC-A, 2027-01-01)
 
 Fill missing Kuala Lumpur poster stars from published hotel profiles by ID, without overriding a supplied rating. Version the cached Kuala banner files so previously rendered blanks are regenerated. After adding public assets to a running Next.js mount, restart web and its network-dependent SEO assistant to register new files. No migration.

@@ -5,7 +5,7 @@ import {
   type IamPermissionCode,
   type MasterDataRecord,
 } from '@nora/contracts';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   canAttachOrganizationDocument,
   awaitOrganizationSignatoryProof,
@@ -295,6 +295,33 @@ describe('organization Documents public integration', () => {
           permissions,
         ),
       ).toThrow('کد شش‌رقمی');
+  });
+});
+
+describe('organization signatory proof polling', () => {
+  beforeEach(() => {
+    const clock = vi
+      .spyOn(Date, 'now')
+      .mockReturnValue(Date.parse('2026-10-03T00:00:00Z'));
+    return () => clock.mockRestore();
+  });
+  it('rejects an expired proof even when the scan is clean', async () => {
+    const list = vi.fn().mockResolvedValue({
+      data: [{ ...proof, validUntil: '2026-10-02T20:29:59.999Z' }],
+      meta: { totalPages: 1 },
+    });
+    await expect(
+      awaitOrganizationSignatoryProof(
+        'organization-1',
+        'branch',
+        proof.id,
+        proofPermissions,
+        list,
+        new AbortController().signal,
+        [],
+        vi.fn(),
+      ),
+    ).resolves.toMatchObject({ state: 'rejected' });
   });
   it('polls a new proof within the bounded schedule and pins only its clean current version', async () => {
     const list = vi
