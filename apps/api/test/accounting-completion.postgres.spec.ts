@@ -1,3 +1,4 @@
+import { fixtureEnd } from './financial-fixture-dates';
 import { BankControlsController } from '../src/finance/payments/bank-controls.controller';
 import { brokerBalances } from '../src/finance/payments/broker-balances';
 import {
@@ -112,7 +113,7 @@ describe.skipIf(!url)('independent completion on isolated PostgreSQL', () => {
           bookId,
           fiscalYearId: year.id,
           startDate: '2026-01-01',
-          endDate: '2026-12-31',
+          endDate: fixtureEnd,
         },
       })
     ).id;
@@ -337,7 +338,7 @@ describe.skipIf(!url)('independent completion on isolated PostgreSQL', () => {
       officeId: office.id,
       amount: '5000',
       rate: '600000',
-      sentAt: '2026-03-01T06:00:00Z',
+      sentAt: new Date().toISOString(),
     };
     const send = (input: typeof p) =>
       scoped(() => db.$transaction((tx) => fundBroker(tx, actor, input)));
@@ -424,7 +425,7 @@ describe.skipIf(!url)('independent completion on isolated PostgreSQL', () => {
       paymentMethodId: method.id,
       paidAmount: '5000',
       exchangeRateToIrr: p.rate,
-      transferAt: '2026-03-02T06:00:00Z',
+      transferAt: new Date().toISOString(),
       reason: '',
     };
     const pay = (c: typeof cmd) =>
@@ -455,13 +456,18 @@ describe.skipIf(!url)('independent completion on isolated PostgreSQL', () => {
         })
       ).amount.toString(),
     ).toBe('20000');
+    expect(
+      await db.financeAccountingEvent.count({
+        where: { requestId: purchase.id, kind: 'RESERVATION_PAYABLE' },
+      }),
+    ).toBe(1);
     const [balance] = await db.$transaction((tx) =>
       brokerBalances(
         tx,
         { id: bookId, branchId },
         broker.id,
         [parent.id, academy.id],
-        new Date('2027-01-01T00:00:00Z'),
+        new Date(year.endDate + 'T23:59:59.999Z'),
       ),
     );
     expect(

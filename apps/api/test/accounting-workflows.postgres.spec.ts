@@ -1,3 +1,4 @@
+import { fixtureEnd } from './financial-fixture-dates';
 import { FinanceInboxService } from '../src/finance/finance-inbox.service';
 import { SalesRepository } from '../src/sales/sales.repository';
 import { FinancialEventDispatcher } from '../src/finance/accounting/financial-event-dispatcher';
@@ -75,12 +76,6 @@ describe.skipIf(!url)(
           ),
         ),
       ) as T;
-    // Cover the fixed 2026 examples and live approval timestamps, including next-day posting.
-    const fixtureEnd = new Date(
-      Math.max(Date.UTC(2026, 11, 31), Date.now() + 7 * 86400000),
-    )
-      .toISOString()
-      .slice(0, 10);
     beforeAll(async () => {
       const target = new URL(url!);
       if (
@@ -746,7 +741,7 @@ describe.skipIf(!url)(
             tx,
             branchId,
             '2026-01-01',
-            '2026-12-31',
+            fixtureEnd,
           ),
         ),
       ).toBe(true);
@@ -760,7 +755,7 @@ describe.skipIf(!url)(
             tx,
             branchId,
             '2026-01-01',
-            '2026-12-31',
+            fixtureEnd,
           ),
         ),
       ).toBe(false);
