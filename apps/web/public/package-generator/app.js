@@ -580,9 +580,9 @@ if(dailyCacheFrame || (window.parent!==window && ['daily-1229','daily-antalya-12
   try{
    const normalized=window.PackagePricingBridge.normalize(data);
    if(kind==='unbranded'){
-    if(normalized.template!=='antalya-niyayesh')throw Error('destination');
-    const {exportAntalya}=await import('./antalya-unbranded.js');
-    const {blob,name}=await exportAntalya(normalized);
+    if(!['antalya-niyayesh','kuala-niyayesh'].includes(normalized.template))throw Error('destination');
+    const {exportSingle}=await import('./antalya-unbranded.js?v=kuala-v1');
+    const {blob,name}=await exportSingle(normalized);
     // The daily frame is offscreen and removed after reporting success.
     download(blob,name,true);reportPackageExport('package',true);return;
    }

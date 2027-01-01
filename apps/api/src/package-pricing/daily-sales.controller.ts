@@ -40,6 +40,13 @@ import { PackageTourPricingService } from './package-tour-pricing.service';
 import { PackagePricingService } from './package-pricing.service';
 import { CharterExcelPricingService } from './charter-excel-pricing.service';
 
+// The existing workbench consumes antalyaBanner as the unbranded download flag.
+function supportsUnbranded(destination: string) {
+  return ['antalya-niyayesh', 'kuala-niyayesh'].includes(
+    packageDestinationTemplate(destination),
+  );
+}
+
 export function dailyRange(day: string) {
   const start = new Date(day + 'T00:00:00+03:30');
   if (
@@ -340,9 +347,9 @@ export class DailySalesController {
       items.push({
         antalyaBanner:
           !definition?.details?.isCombined &&
-          packageDestinationTemplate(
+          supportsUnbranded(
             destinations.get(definition?.destinationId) ?? t.package.name,
-          ) === 'antalya-niyayesh',
+          ),
         id,
         ...(group.length > 1 ? { departureDates } : {}),
         title: t.package.name,
@@ -408,7 +415,7 @@ export class DailySalesController {
             id,
             antalyaBanner:
               group.every((row) => row.stays.length === 1) &&
-              packageDestinationTemplate(f.package.name) === 'antalya-niyayesh',
+              supportsUnbranded(f.package.name),
             title: f.package.name,
             startsOn: group[0]!.startsOn ?? '',
             nights: group[0]!.nights,

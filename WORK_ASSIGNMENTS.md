@@ -1,3 +1,7 @@
+## KUALA-DAILY-UNBRANDED / PC-A
+
+Implemented single-destination Kuala Lumpur daily unbranded output with shared Antalya styling.
+
 ## DAILY-DOWNLOAD-RECOVERY / PC-A
 
 Fixed version detection in the daily package frame. Browser-tested five output combinations.
