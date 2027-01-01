@@ -1,4 +1,7 @@
 {
+  "تاریخ خارج از محدوده آرشیو است.": "This date is outside the archive range.",
+  "نسخه در دسترس نیست.": "This version is unavailable.",
+  "نوع فایل خروجی معتبر نیست.": "Invalid export file type.",
   "اجرای فرمان آزمایشی در دفتر حسابداری مجاز نیست. از پایگاه آزمایشی جداگانه استفاده کنید.": "Test commands cannot run in an accounting book. Use an isolated test database.",
   "نوع تفصیلی آزمایشی برای عملیات دفتر قابل انتخاب نیست.": "A test detail type cannot be selected for ledger operations.",
   "این کد برای آزمون خودکار رزرو شده است.": "This code is reserved for automated tests.",

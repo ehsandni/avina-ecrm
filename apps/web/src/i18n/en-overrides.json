@@ -1,4 +1,12 @@
 {
+  "پکیج معتبری برای حرکت‌های پیش رو وجود ندارد.": "No valid packages for upcoming departures.",
+  "تاریخ خارج از محدوده آرشیو است.": "This date is outside the archive range.",
+  "تاریخ دلخواه ·": "Flexible date ·",
+  "دریافت فایل پکیج انجام نشد.": "Could not download the package file.",
+  "فایل دانلود شد ولی ذخیره روی سرور انجام نشد.": "The file was downloaded but could not be saved on the server.",
+  "نسخه در دسترس نیست.": "This version is unavailable.",
+  "نوع فایل خروجی معتبر نیست.": "Invalid export file type.",
+  "همهٔ حرکت‌های پیش رو": "All upcoming departures",
   "سابقهٔ آزمایشی": "Test record",
   "این نوع تفصیلی سابقهٔ آزمایشی دارد و برای تعریف حساب تفصیلی قابل انتخاب نیست.": "This test detail type is unavailable for new detail accounts.",
   "دوره آزمایشی فقط برای بررسی سوابق نمایش داده می‌شود.": "This test period is displayed for historical review only.",
